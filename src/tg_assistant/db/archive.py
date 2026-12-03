@@ -260,6 +260,16 @@ async def chat_messages(
     return list(result)
 
 
+async def all_messages(session: AsyncSession, owner_id: int) -> list[ArchivedMessage]:
+    """Весь архив владельца, по чатам и по времени — для выгрузки одним файлом."""
+    result = await session.scalars(
+        select(ArchivedMessage)
+        .where(ArchivedMessage.owner_id == owner_id)
+        .order_by(ArchivedMessage.chat_id, ArchivedMessage.sent_at, ArchivedMessage.message_id)
+    )
+    return list(result)
+
+
 async def archive_owners(session: AsyncSession) -> list[tuple[int, int]]:
     """(владелец, число сообщений) по всем аккаунтам — для админа."""
     result = await session.execute(

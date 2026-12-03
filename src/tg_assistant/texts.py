@@ -11,6 +11,7 @@ from aiogram.types import BotCommand
 PRIVATE_ONLY = frozenset(
     {
         "archive",
+        "archive_export",
         "deleted",
         "web",
         "topics",
@@ -38,6 +39,7 @@ COMMAND_SPECS: tuple[tuple[str, str], ...] = (
     ("export", "Экспорт заметок"),
     ("archive", "Архив чатов"),
     ("deleted", "Удалённые сообщения"),
+    ("archive_export", "Весь архив файлом"),
     ("web", "Вход в браузере"),
     ("topics", "Пересоздать темы"),
     ("wipe", "Стереть данные"),
