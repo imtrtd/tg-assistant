@@ -326,6 +326,24 @@ async def test_export_of_other_owners_chat_is_empty(bot, dp, session_factory, co
     assert sent_methods(bot, SendDocument) == []
 
 
+async def test_archive_export_is_one_file_with_all_chats(bot, dp, connected):
+    await dp.feed_update(bot, update_from(ALLOWED_ID, "/archive_export"))
+    assert "нет сообщений" in sent_texts(bot)[-1]
+
+    await dp.feed_update(bot, biz_message(50, "первое"))
+    await dp.feed_update(bot, biz_message(51, "было", sender=OWNER))
+    await dp.feed_update(bot, biz_message(51, "стало", sender=OWNER, edited=True))
+    await dp.feed_update(bot, deleted(50))
+
+    await dp.feed_update(bot, update_from(ALLOWED_ID, "/archive_export"))
+    (doc,) = sent_methods(bot, SendDocument)
+    content = doc.document.data.decode()
+    assert "Пётр: первое  (удалено" in content
+    assert "Аня: стало  (изменено)" in content and ": было" in content
+    assert "===== Пётр: 2 сообщ., удалено 1 =====" in content
+    assert "Архив: 1 чатов, 2 сообщ., удалено 1" in doc.caption
+
+
 async def test_deleted_command(bot, dp, connected):
     await dp.feed_update(bot, update_from(ALLOWED_ID, "/deleted"))
     assert "нет" in sent_texts(bot)[-1]

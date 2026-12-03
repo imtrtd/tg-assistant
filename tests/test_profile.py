@@ -49,7 +49,7 @@ def test_commands_match_real_handlers():
     found = set()
     for path in HANDLERS.glob("*.py"):
         text = path.read_text(encoding="utf-8")
-        found.update(re.findall(r'Command\("([a-z]+)"\)', text))
+        found.update(re.findall(r'Command\("([a-z_]+)"\)', text))
         if "CommandStart()" in text:
             found.add("start")
     assert found == {command.command for command in BOT_COMMANDS}

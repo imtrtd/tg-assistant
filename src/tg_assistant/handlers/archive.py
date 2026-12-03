@@ -211,6 +211,31 @@ async def on_export(query: CallbackQuery, callback_data: ArchCb, session: AsyncS
     await query.answer()
 
 
+async def cmd_archive_export(message: Message, session: AsyncSession, user: User):
+    """Весь архив владельца одним файлом, включая изменённые и удалённые сообщения."""
+    rows = await repo.all_messages(session, user.id)
+    if not rows:
+        await message.answer("В архиве пока нет сообщений.", parse_mode="HTML")
+        return
+    edits = {row.id: await repo.edits_of(session, row.id) for row in rows if row.edited_at}
+    sections: list[str] = []
+    chats: dict[int, list[ArchivedMessage]] = {}
+    for row in rows:
+        chats.setdefault(row.chat_id, []).append(row)
+    for group in chats.values():
+        title = group[-1].chat_title
+        deleted = sum(1 for row in group if row.deleted_at)
+        head = f"===== {title}: {len(group)} сообщ., удалено {deleted} ====="
+        sections.append(head + "\n\n" + render_chat(group, edits, user.timezone))
+    content = "\n\n".join(sections).encode("utf-8")
+    total_deleted = sum(1 for row in rows if row.deleted_at)
+    name = f"archive-{datetime.now(ZoneInfo(user.timezone)):%Y-%m-%d}.txt"
+    await message.answer_document(
+        BufferedInputFile(content, filename=name),
+        caption=f"Архив: {len(chats)} чатов, {len(rows)} сообщ., удалено {total_deleted}",
+    )
+
+
 async def cmd_deleted(
     message: Message,
     command: CommandObject,
@@ -246,6 +271,7 @@ def create_router() -> Router:
     router = Router(name="archive")
     router.message.register(cmd_archive, Command("archive"))
     router.message.register(cmd_deleted, Command("deleted"))
+    router.message.register(cmd_archive_export, Command("archive_export"))
     router.callback_query.register(on_toggle, ArchCb.filter(F.action.in_({"edits", "deletes"})))
     router.callback_query.register(on_chats, ArchCb.filter(F.action == "chats"))
     router.callback_query.register(on_export, ArchCb.filter(F.action == "export"))

@@ -121,6 +121,7 @@ COMMAND_KINDS = {
     "reminders": REMINDERS,
     "digest": REMINDERS,
     "archive": ARCHIVE,
+    "archive_export": ARCHIVE,
     "chats": ARCHIVE,
     "deleted": DELETED,
     "wipe": HOME,
