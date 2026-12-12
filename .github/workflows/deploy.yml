@@ -2,6 +2,9 @@
 # Подключается по SSH и запускает deploy/update.sh. Обычно не нужен: сервер сам
 # обновляется из main раз в 10 минут (таймер tg-assistant-update, см. docs/oracle.md).
 #
+# Поле «Поддомен сайта» включает HTTPS-адрес бота (deploy/setup-domain.sh, docs/domain.md):
+# достаточно вписать bot.example.com и нажать Run workflow. Пустое поле — просто обновление.
+#
 # Секреты репозитория (Settings → Secrets and variables → Actions):
 #   ORACLE_HOST     — публичный IP сервера
 #   ORACLE_SSH_KEY  — приватный SSH-ключ (весь файл, с BEGIN/END)
@@ -11,6 +14,11 @@ name: Deploy
 
 on:
   workflow_dispatch:
+    inputs:
+      domain:
+        description: "Поддомен сайта под бота, например bot.imtrtd.space. Пусто — только обновить"
+        required: false
+        type: string
 
 permissions: {}
 
@@ -26,6 +34,7 @@ jobs:
       HOST: ${{ secrets.ORACLE_HOST }}
       USER_NAME: ${{ secrets.ORACLE_USER || 'ubuntu' }}
       SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+      DOMAIN: ${{ inputs.domain }}
     steps:
       - name: Проверить секреты
         id: guard
@@ -36,12 +45,20 @@ jobs:
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Обновить и перезапустить бота
+      - name: Ключ для SSH
         if: steps.guard.outputs.enabled == 'true'
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -T 15 "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Обновить и перезапустить бота
+        if: steps.guard.outputs.enabled == 'true'
+        run: |
           ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$USER_NAME@$HOST" \
             'sudo /opt/tg-assistant/deploy/update.sh && cd /opt/tg-assistant && sudo docker compose logs --tail=30 bot'
+      - name: Включить поддомен сайта
+        if: steps.guard.outputs.enabled == 'true' && inputs.domain != ''
+        run: |
+          ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$USER_NAME@$HOST" \
+            "sudo /opt/tg-assistant/deploy/setup-domain.sh '$DOMAIN'"

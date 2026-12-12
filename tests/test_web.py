@@ -8,14 +8,18 @@ from zoneinfo import ZoneInfo
 
 import aiohttp
 import pytest
+from aiogram.methods import SetMyName
 from aiohttp.test_utils import TestClient, TestServer
 
+from tg_assistant import botprofile
 from tg_assistant.config import Settings
 from tg_assistant.db import User
 from tg_assistant.db import notes as notes_repo
 from tg_assistant.db import reminders as reminders_repo
 from tg_assistant.web import LoginTokens, create_web_app
 from tg_assistant.web.auth import SESSION_COOKIE, SESSION_TTL, SessionSigner
+
+from .conftest import sent_methods
 
 TOKEN = "42:TEST"
 ANYA, BORIS, STRANGER = 100, 200, 999
@@ -411,3 +415,66 @@ async def test_login_options(client, settings):
 async def test_csp_allows_login_widget_frame(client):
     resp = await client.get("/")
     assert "frame-src https://oauth.telegram.org" in resp.headers["Content-Security-Policy"]
+
+
+# --- профиль бота (администратор) -------------------------------------------
+
+
+@pytest.fixture
+def admin_settings(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", TOKEN)
+    monkeypatch.setenv("ALLOWED_USER_IDS", f"{ANYA},{BORIS}")
+    monkeypatch.setenv("ADMIN_IDS", str(ANYA))
+    monkeypatch.setenv("WEB_APP_URL", "https://bot.example.com/")
+    return Settings(_env_file=None)
+
+
+@pytest.fixture
+async def admin_client(admin_settings, session_factory, tokens, bot):
+    app = create_web_app(admin_settings, session_factory, tokens, bot)
+    jar = aiohttp.CookieJar(unsafe=True)  # тестовый сервер слушает на 127.0.0.1
+    async with TestClient(TestServer(app), cookie_jar=jar) as client:
+        yield client
+
+
+async def test_bot_profile_is_for_admins_only(admin_client, users):
+    assert (await admin_client.get("/api/admin/bot", headers=tma(BORIS))).status == 403
+    boris = await admin_client.get("/api/me", headers=tma(BORIS))
+    anya = await admin_client.get("/api/me", headers=tma(ANYA))
+    assert (await boris.json())["is_admin"] is False
+    assert (await anya.json())["is_admin"] is True
+
+
+async def test_bot_profile_update_is_saved_and_applied(admin_client, users, bot, session_factory):
+    current = await admin_client.get("/api/admin/bot", headers=tma(ANYA))
+    profile = await current.json()
+    assert profile["name"] == "" and profile["web_app_url"] == "https://bot.example.com"
+    assert "note — Новая заметка" in profile["commands_private"]
+
+    response = await admin_client.put(
+        "/api/admin/bot",
+        headers=tma(ANYA),
+        json={
+            "name": "Ассистент",
+            "commands_private": "start — Главное меню\nweb — Вход в браузере",
+            "topics": False,
+        },
+    )
+
+    assert response.status == 200
+    data = await response.json()
+    assert data["name"] == "Ассистент" and data["errors"] == []
+    assert data["commands_private"] == "start — Главное меню\nweb — Вход в браузере"
+    assert data["topics"] is False
+    assert sent_methods(bot, SetMyName)[0].name == "Ассистент"
+    async with session_factory() as session:  # профиль остался в базе
+        assert (await botprofile.load(session)).name == "Ассистент"
+
+
+async def test_bot_profile_rejects_broken_commands(admin_client, users):
+    response = await admin_client.put(
+        "/api/admin/bot", headers=tma(ANYA), json={"commands_private": "просто текст"}
+    )
+
+    assert response.status == 400
+    assert "note — Новая заметка" in (await response.json())["error"]

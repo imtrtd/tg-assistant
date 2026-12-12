@@ -2,8 +2,11 @@ from datetime import UTC, datetime
 from json import JSONDecodeError
 from zoneinfo import ZoneInfo
 
+from aiogram import Bot
 from aiohttp import web
 
+from .. import botprofile
+from ..config import Settings
 from ..db import Note, Reminder, User
 from ..db import notes as notes_repo
 from ..db import reminders as reminders_repo
@@ -11,7 +14,7 @@ from ..db.digest import parse_digest_time, set_digest
 from ..reminders.format import format_repeat, format_when, parse_timezone
 from ..reminders.timeparse import parse_reminder
 from .auth import SESSION_COOKIE, SESSION_TTL
-from .keys import DB, LOGIN_TOKENS, SETTINGS, SIGNER, USER
+from .keys import BOT, DB, LOGIN_TOKENS, SETTINGS, SIGNER, USER
 
 MAX_TEXT = 4000
 PAGE_SIZE = 20
@@ -77,7 +80,7 @@ def _reminder(reminder: Reminder, user: User, now: datetime) -> dict:
     }
 
 
-def _me(user: User) -> dict:
+def _me(user: User, settings: Settings) -> dict:
     now = datetime.now(ZoneInfo(user.timezone))
     return {
         "id": user.id,
@@ -85,7 +88,39 @@ def _me(user: User) -> dict:
         "timezone": user.timezone,
         "local_time": f"{now:%H:%M}",
         "digest_time": user.digest_time,
+        # Администратор видит на сайте профиль бота: имя, команды, режимы.
+        "is_admin": user.id in settings.admin_ids,
     }
+
+
+def _admin(request: web.Request) -> bool:
+    return request[USER].id in request.app[SETTINGS].admin_ids
+
+
+def _profile(profile: botprofile.BotProfile, settings: Settings) -> dict:
+    return {
+        "name": profile.name,
+        "menu_text": profile.menu_text,
+        "short_ru": profile.short_ru,
+        "short_en": profile.short_en,
+        "description_ru": profile.description_ru,
+        "description_en": profile.description_en,
+        "commands_private": botprofile.format_commands(profile.commands_private),
+        "commands_group": botprofile.format_commands(profile.commands_group),
+        "topics": profile.topics,
+        "topic_sidebar": profile.topic_sidebar,
+        "business": profile.business,
+        "inline": profile.inline,
+        "web_app_url": settings.web_app_url,
+        "bot_username": settings.bot_username.lstrip("@"),
+    }
+
+
+def _bot(request: web.Request) -> Bot | None:
+    try:
+        return request.app[BOT]
+    except KeyError:  # веб-сервер без бота (тесты, отдельный запуск)
+        return None
 
 
 # --- вход ------------------------------------------------------------------
@@ -100,7 +135,7 @@ async def login(request: web.Request) -> web.Response:
     user = await request[DB].get(User, user_id)
     if user is None:
         return _error(401, "Сначала напишите боту /start")
-    response = web.json_response(_me(user))
+    response = web.json_response(_me(user, settings))
     response.set_cookie(
         SESSION_COOKIE,
         request.app[SIGNER].dumps(user_id),
@@ -126,7 +161,7 @@ async def logout(request: web.Request) -> web.Response:
 
 
 async def me(request: web.Request) -> web.Response:
-    return web.json_response(_me(request[USER]))
+    return web.json_response(_me(request[USER], request.app[SETTINGS]))
 
 
 async def update_settings(request: web.Request) -> web.Response:
@@ -149,7 +184,7 @@ async def update_settings(request: web.Request) -> web.Response:
             return _error(400, "Время сводки в формате ЧЧ:ММ, например 08:00")
     set_digest(user, digest_time)
     await request[DB].commit()
-    return web.json_response(_me(user))
+    return web.json_response(_me(user, request.app[SETTINGS]))
 
 
 # --- заметки ---------------------------------------------------------------
@@ -221,6 +256,35 @@ async def delete_reminder(request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
+# --- профиль бота (администратор) -------------------------------------------
+
+
+async def get_bot_profile(request: web.Request) -> web.Response:
+    if not _admin(request):
+        return _error(403, "Профиль бота меняет администратор")
+    profile = await botprofile.load(request[DB])
+    return web.json_response(_profile(profile, request.app[SETTINGS]))
+
+
+async def update_bot_profile(request: web.Request) -> web.Response:
+    """Сохранить профиль в базе и сразу применить его к боту через Bot API."""
+    if not _admin(request):
+        return _error(403, "Профиль бота меняет администратор")
+    session, settings = request[DB], request.app[SETTINGS]
+    profile = await botprofile.load(session)
+    try:
+        profile = botprofile.from_form(await _body(request), base=profile)
+    except ValueError as exc:
+        return _error(400, str(exc))
+    await botprofile.save(session, profile)
+    await session.commit()
+    bot = _bot(request)
+    data = _profile(profile, settings)
+    # Без бота (веб-сервер отдельно) профиль применится при следующем запуске.
+    data["errors"] = await botprofile.apply(bot, settings, profile) if bot else []
+    return web.json_response(data)
+
+
 def setup_routes(app: web.Application) -> None:
     r = app.router
     r.add_post("/api/login", login)
@@ -228,6 +292,8 @@ def setup_routes(app: web.Application) -> None:
     r.add_get("/api/login-options", login_options)
     r.add_get("/api/me", me)
     r.add_put("/api/settings", update_settings)
+    r.add_get("/api/admin/bot", get_bot_profile)
+    r.add_put("/api/admin/bot", update_bot_profile)
     r.add_get("/api/notes", list_notes)
     r.add_post("/api/notes", create_note)
     r.add_put(r"/api/notes/{id:\d+}", update_note)

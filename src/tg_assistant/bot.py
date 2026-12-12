@@ -5,6 +5,8 @@ import logging
 from aiogram import Bot, Dispatcher
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from .botprofile import BotProfile
+from .botprofile import load as load_profile
 from .branding import setup_bot_profile, setup_menu_button
 from .config import Settings
 from .handlers import build_router, on_error
@@ -78,13 +80,17 @@ async def _on_startup(
     login_tokens: LoginTokens,
     topics: TopicRegistry,
 ) -> None:
+    # Профиль бота (имя, описания, команды, режимы) меняют на сайте — читаем из базы.
+    async with session_factory() as session:
+        profile = await load_profile(session)
+    dispatcher["bot_profile"] = profile
     await _start_embedded_tunnel(dispatcher, settings)
     if settings.web_server_enabled:
         app = create_web_app(settings, session_factory, login_tokens, bot)
         dispatcher["web_runner"] = await start_web_server(app, settings.web_host, settings.web_port)
     if settings.web_tunnel_metrics_url:
-        await _connect_tunnel(bot, dispatcher, settings)
-    await setup_bot_profile(bot, settings)
+        await _connect_tunnel(bot, dispatcher, settings, profile)
+    await setup_bot_profile(bot, settings, profile)
     me = await bot.get_me()
     logger.info("Bot @%s started", me.username)
     if not settings.bot_username and me.username:
@@ -163,7 +169,9 @@ async def _start_embedded_tunnel(dispatcher: Dispatcher, settings: Settings) -> 
     logger.info("Cloudflare quick tunnel started, metrics at %s", tunnel.metrics_url)
 
 
-async def _connect_tunnel(bot: Bot, dispatcher: Dispatcher, settings: Settings) -> None:
+async def _connect_tunnel(
+    bot: Bot, dispatcher: Dispatcher, settings: Settings, profile: BotProfile
+) -> None:
     """Получить адрес туннеля Cloudflare и следить за его сменой."""
     url = await wait_for_tunnel_url(settings.web_tunnel_metrics_url)
     if url:
@@ -177,7 +185,7 @@ async def _connect_tunnel(bot: Bot, dispatcher: Dispatcher, settings: Settings) 
 
     async def on_change(new_url: str) -> None:
         settings.web_app_url = new_url
-        await setup_menu_button(bot, settings)
+        await setup_menu_button(bot, settings, profile.menu_text)
         await dispatcher["topics"].refresh_app_messages(bot, settings)
 
     dispatcher["tunnel_task"] = asyncio.create_task(

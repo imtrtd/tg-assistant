@@ -45,6 +45,68 @@
           <input id="digest-time" type="time" value="08:00" aria-label="Время сводки">
         </div>
       </div>
+      <div id="bot-block" hidden>
+        <h3 class="group-title">Бот в Telegram</h3>
+        <p class="hint">Имя, описания, команды, кнопка и режимы применяются сразу. Аватар и имя пользователя остаются за @BotFather.</p>
+        <label class="field">
+          <span>Имя бота</span>
+          <input id="bot-name" maxlength="64" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>Текст кнопки меню</span>
+          <input id="bot-menu" maxlength="64" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Короткое описание (русский)</span>
+          <input id="bot-short-ru" maxlength="120" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Короткое описание (английский)</span>
+          <input id="bot-short-en" maxlength="120" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Описание в пустом чате (русский)</span>
+          <textarea id="bot-description-ru" rows="6" maxlength="512"></textarea>
+        </label>
+        <label class="field">
+          <span>Описание в пустом чате (английский)</span>
+          <textarea id="bot-description-en" rows="5" maxlength="512"></textarea>
+        </label>
+        <label class="field">
+          <span>Команды в личке — по строке «команда — описание»</span>
+          <textarea id="bot-commands" rows="10" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span>Команды в группах</span>
+          <textarea id="bot-group-commands" rows="10" spellcheck="false"></textarea>
+        </label>
+        <div class="field">
+          <span>Режимы</span>
+          <label class="switch">
+            <input type="checkbox" id="bot-topics">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Темы в личке</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="bot-sidebar">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Список тем сбоку</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="bot-business">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Архив чатов (Business)</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="bot-inline">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">«@бот текст» в чатах</span>
+          </label>
+        </div>
+        <div class="row end">
+          <button class="btn ghost" type="button" id="bot-save">Применить к боту</button>
+        </div>
+      </div>
       <div class="row end">
         <button class="btn plain" type="button" id="settings-cancel">Отмена</button>
         <button class="btn primary" type="submit" id="settings-save">Сохранить</button>

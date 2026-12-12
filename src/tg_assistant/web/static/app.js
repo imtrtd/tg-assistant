@@ -43,7 +43,7 @@ const ICONS = {
 
 const CHIPS = ["через час", "сегодня в 18:00", "завтра в 9", "каждый день 8:00", "по будням 9:30"];
 
-const state = { me: null, notes: [], notesTotal: 0, allNotes: 0, query: "", reminders: [], chip: "" };
+const state = { me: null, bot: null, notes: [], notesTotal: 0, allNotes: 0, query: "", reminders: [], chip: "" };
 const seen = { notes: new Set(), reminders: new Set() };
 const $ = (id) => document.getElementById(id);
 
@@ -518,7 +518,7 @@ const COMMON_ZONES = [
   "Asia/Tbilisi", "Asia/Yerevan", "Europe/Berlin", "Europe/London", "UTC",
 ];
 
-function toggleSettings(open) {
+async function toggleSettings(open) {
   const panel = $("settings");
   const show = open ?? panel.hidden;
   panel.hidden = !show;
@@ -528,7 +528,67 @@ function toggleSettings(open) {
   $("digest-on").checked = Boolean(state.me.digest_time);
   $("digest-time").value = state.me.digest_time || "08:00";
   $("digest-time").disabled = !state.me.digest_time;
+  await loadBotForm();
   $("tz-input").focus();
+}
+
+/* Профиль бота: имя, описания, команды и режимы Telegram — вместо @BotFather. */
+async function loadBotForm() {
+  const block = $("bot-block");
+  block.hidden = !(state.me && state.me.is_admin);
+  if (block.hidden) return;
+  try {
+    state.bot = await api("GET", "/api/admin/bot");
+  } catch (error) {
+    block.hidden = true;
+    toast(error.message, true);
+    return;
+  }
+  const bot = state.bot;
+  $("bot-name").value = bot.name || "";
+  $("bot-menu").value = bot.menu_text || "";
+  $("bot-short-ru").value = bot.short_ru || "";
+  $("bot-short-en").value = bot.short_en || "";
+  $("bot-description-ru").value = bot.description_ru || "";
+  $("bot-description-en").value = bot.description_en || "";
+  $("bot-commands").value = bot.commands_private || "";
+  $("bot-group-commands").value = bot.commands_group || "";
+  $("bot-topics").checked = Boolean(bot.topics);
+  $("bot-sidebar").checked = Boolean(bot.topic_sidebar);
+  $("bot-business").checked = Boolean(bot.business);
+  $("bot-inline").checked = Boolean(bot.inline);
+  for (const id of ["bot-description-ru", "bot-description-en", "bot-commands", "bot-group-commands"]) {
+    autoGrow($(id));
+  }
+}
+
+async function saveBotForm() {
+  if (!state.bot) return;
+  const button = $("bot-save");
+  button.disabled = true;
+  try {
+    const saved = await api("PUT", "/api/admin/bot", {
+      name: $("bot-name").value,
+      menu_text: $("bot-menu").value,
+      short_ru: $("bot-short-ru").value,
+      short_en: $("bot-short-en").value,
+      description_ru: $("bot-description-ru").value,
+      description_en: $("bot-description-en").value,
+      commands_private: $("bot-commands").value,
+      commands_group: $("bot-group-commands").value,
+      topics: $("bot-topics").checked,
+      topic_sidebar: $("bot-sidebar").checked,
+      business: $("bot-business").checked,
+      inline: $("bot-inline").checked,
+    });
+    state.bot = saved;
+    const failed = (saved.errors || []).join(", ");
+    toast(failed ? `Сохранено, но Telegram не принял: ${failed}` : "Бот обновлён", Boolean(failed));
+  } catch (error) {
+    fail(error);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function saveSettings(event) {
@@ -558,6 +618,7 @@ function bindEvents() {
   $("settings-btn").addEventListener("click", () => toggleSettings());
   $("settings-cancel").addEventListener("click", () => toggleSettings(false));
   $("settings-form").addEventListener("submit", saveSettings);
+  $("bot-save").addEventListener("click", saveBotForm);
   $("digest-on").addEventListener("change", (event) => {
     $("digest-time").disabled = !event.target.checked;
   });
