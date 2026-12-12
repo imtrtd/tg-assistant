@@ -56,6 +56,21 @@ sudo bash /opt/tg-assistant/deploy/setup-domain.sh bot.imtrtd.space
 
 Без своего сервера постоянный адрес даёт Railway — см. [railway.md](railway.md).
 
+### Свой домен, например `bot.imtrtd.space`
+
+Во всех вариантах задайте `WEB_APP_URL=https://bot.imtrtd.space`: явный адрес важнее
+домена Railway и туннеля. Затем в @BotFather выполните `/setdomain` с `bot.imtrtd.space`.
+
+| Вариант | Где работает бот | DNS-запись у регистратора |
+|---|---|---|
+| Railway | Railway | Settings → Networking → **Custom Domain** → `bot.imtrtd.space`; создайте `CNAME bot` на значение, которое покажет Railway |
+| VPS и Caddy | свой сервер | `A bot` на IP сервера, `WEB_DOMAIN=bot.imtrtd.space`, `COMPOSE_PROFILES=web` ([deploy.md](deploy.md)) |
+| Постоянный туннель Cloudflare | любая машина, в том числе домашняя | домен в Cloudflare; Zero Trust → Tunnels → Public hostname `bot.imtrtd.space` → `http://bot:8080`; запуск `cloudflared tunnel run --token <токен>` рядом с ботом |
+
+Для туннеля Cloudflare отключите встроенный быстрый туннель: `WEB_TUNNEL=off`.
+Сертификат выдаётся автоматически во всех трёх вариантах. Адрес пишите латиницей:
+в «space» буква `c` должна быть английской.
+
 ### Вход в браузере по постоянному адресу
 
 Без @BotFather вход работает двумя способами: одноразовая ссылка из `/web` и
