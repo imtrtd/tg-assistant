@@ -90,6 +90,24 @@ curl -fsSL https://raw.githubusercontent.com/imtrtd/tg-assistant/main/deploy/set
 curl -fsSL https://raw.githubusercontent.com/imtrtd/tg-assistant/main/deploy/setup-vps.sh | sudo bash
 ```
 
+### Сервер не обновляется
+
+Если на сайте или в мини-приложении видна старая версия (дата файлов в браузере —
+не сегодняшняя), проверьте по порядку:
+
+1. Таймер включён: `systemctl list-timers tg-assistant-update` — в списке должна быть
+   следующая проверка не позже чем через 10 минут. Нет — `sudo systemctl enable --now
+   tg-assistant-update.timer` (или переустановка `setup-vps.sh` выше).
+2. Что было в последнем запуске: `journalctl -u tg-assistant-update -n 50`.
+3. Версия кода: `git -C /opt/tg-assistant log --oneline -1` и `git -C /opt/tg-assistant status`.
+   Локальные правки больше не мешают: `deploy/update.sh` сохраняет их в `git stash`.
+4. Сборка не влезает в память. На ВМ с 1 ГБ сборка идёт вместе с работающим ботом:
+   `free -h` и `dmesg | grep -i 'killed process'`. Помогает файл подкачки на 2 ГБ
+   (`sudo fallocate -l 2G /swapfile`, `mkswap`, `swapon`, строка в `/etc/fstab`)
+   или обновление вручную: `sudo docker compose stop bot && sudo /opt/tg-assistant/deploy/update.sh`.
+
+Обновиться прямо сейчас, не дожидаясь таймера: `sudo /opt/tg-assistant/deploy/update.sh`.
+
 **Деплой по кнопке с телефона.** GitHub → репозиторий → Actions → **Deploy** →
 Run workflow. Нужны секреты репозитория (Settings → Secrets and variables → Actions):
 `ORACLE_HOST` — IP сервера, `ORACLE_SSH_KEY` — приватный ключ целиком,
@@ -115,7 +133,6 @@ TELEGRAM_SESSION=строка-из-шага-4
 
 `BOT_TOKEN` вместо `TELEGRAM_BOT_TOKEN` тоже принимается. `SESSION_STRING` — синоним
 `TELEGRAM_SESSION`.
-
 База, если оставляете SQLite, уже прописана:
 
 ```
