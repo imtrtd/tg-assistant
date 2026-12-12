@@ -6,6 +6,7 @@ from aiogram import Bot
 from aiohttp import web
 
 from .. import botprofile
+from ..config import Settings
 from ..db import Note, Reminder, User
 from ..db import notes as notes_repo
 from ..db import reminders as reminders_repo

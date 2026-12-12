@@ -5,8 +5,9 @@ import logging
 from aiogram import Bot, Dispatcher
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from .botprofile import BotProfile
+from .botprofile import load as load_profile
 from .branding import setup_bot_profile, setup_menu_button
-from .botprofile import BotProfile, load as load_profile
 from .config import Settings
 from .handlers import build_router, on_error
 from .middlewares import AccessMiddleware, DbMiddleware
