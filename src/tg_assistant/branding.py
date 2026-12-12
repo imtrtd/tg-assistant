@@ -29,8 +29,6 @@ async def setup_bot_profile(
     await apply(bot, settings, profile or BotProfile())
 
 
-async def setup_menu_button(
-    bot: Bot, settings: Settings, text: str = MENU_BUTTON_TEXT
-) -> None:
+async def setup_menu_button(bot: Bot, settings: Settings, text: str = MENU_BUTTON_TEXT) -> None:
     """Кнопка слева от поля ввода: мини-приложение при HTTPS-адресе, иначе список команд."""
     await apply_menu_button(bot, settings, text)
