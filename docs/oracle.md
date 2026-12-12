@@ -94,6 +94,8 @@ curl -fsSL https://raw.githubusercontent.com/imtrtd/tg-assistant/main/deploy/set
 Run workflow. Нужны секреты репозитория (Settings → Secrets and variables → Actions):
 `ORACLE_HOST` — IP сервера, `ORACLE_SSH_KEY` — приватный ключ целиком,
 `ORACLE_USER` — если пользователь не `ubuntu`. Без секретов кнопка ничего не делает.
+В поле «Поддомен сайта» можно вписать `bot.imtrtd.space` — тогда та же кнопка включит
+HTTPS-адрес бота ([domain.md](domain.md)).
 
 ## 3. Секреты на сервере
 

@@ -52,6 +52,13 @@ sudo bash /opt/tg-assistant/deploy/setup-domain.sh bot.imtrtd.space
 cd /opt/tg-assistant && docker compose logs --tail=50 caddy
 ```
 
+### С телефона
+
+Одну и ту же команду можно не набирать в SSH: GitHub → Actions → **Deploy** →
+Run workflow → в поле «Поддомен сайта» впишите `bot.imtrtd.space` → Run workflow.
+Workflow подключится к серверу, обновит бота и включит домен. Нужны те же секреты
+`ORACLE_HOST` и `ORACLE_SSH_KEY`, что и у обычного деплоя (см. `docs/oracle.md`).
+
 ## 3. Что делает бот сам
 
 При старте и после каждого сохранения профиля на сайте бот ставит себе через
