@@ -237,7 +237,9 @@ async def apply(bot: Bot, settings: Settings, profile: BotProfile) -> list[str]:
     private = _commands(profile.commands_private)
     group = _commands(profile.commands_group)
     await _call(
-        failed, "команды (все чаты)", bot.set_my_commands(private, scope=BotCommandScopeDefault())
+        failed,
+        "команды (все чаты)",
+        bot.set_my_commands(private, scope=BotCommandScopeDefault()),
     )
     await _call(
         failed,
