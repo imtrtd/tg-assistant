@@ -13,7 +13,7 @@ def tg_user(user_id):
 
 async def test_allowed_user_passes():
     handler = AsyncMock(return_value="ok")
-    middleware = AccessMiddleware({42})
+    middleware = AccessMiddleware({42}.__contains__)
 
     result = await middleware(handler, MagicMock(), {"event_from_user": tg_user(42)})
 
@@ -29,7 +29,7 @@ async def test_denied_user_gets_own_id_and_handler_skipped():
     update.business_message = update.edited_business_message = None
     update.deleted_business_messages = None
     update.message.answer = AsyncMock()
-    middleware = AccessMiddleware({42})
+    middleware = AccessMiddleware({42}.__contains__)
 
     await middleware(handler, update, {"event_from_user": tg_user(7)})
 
@@ -40,7 +40,7 @@ async def test_denied_user_gets_own_id_and_handler_skipped():
 async def test_update_without_user_is_dropped():
     handler = AsyncMock()
 
-    await AccessMiddleware({42})(handler, MagicMock(), {})
+    await AccessMiddleware({42}.__contains__)(handler, MagicMock(), {})
 
     handler.assert_not_awaited()
 
@@ -55,7 +55,9 @@ async def test_business_message_from_stranger_passes_without_reply():
     update.business_message = MagicMock()
     update.edited_business_message = update.deleted_business_messages = None
 
-    result = await AccessMiddleware({42})(handler, update, {"event_from_user": tg_user(7)})
+    result = await AccessMiddleware({42}.__contains__)(
+        handler, update, {"event_from_user": tg_user(7)}
+    )
 
     assert result == "ok"
     handler.assert_awaited_once()
@@ -72,7 +74,7 @@ async def test_own_bot_updates_are_ignored_silently():
     bot = MagicMock()
     bot.id = 999
 
-    result = await AccessMiddleware({42})(
+    result = await AccessMiddleware({42}.__contains__)(
         handler, update, {"event_from_user": tg_user(999), "bot": bot}
     )
 
