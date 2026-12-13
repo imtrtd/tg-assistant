@@ -1,5 +1,6 @@
 from .engine import create_engine, create_session_factory, run_migrations
 from .models import (
+    AccessRequest,
     AppState,
     ArchivedMessage,
     Base,
@@ -15,6 +16,7 @@ from .models import (
 )
 
 __all__ = [
+    "AccessRequest",
     "AppState",
     "ArchivedMessage",
     "BusinessConnection",
