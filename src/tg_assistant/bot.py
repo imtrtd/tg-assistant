@@ -54,7 +54,7 @@ def create_dispatcher(
             settings.research_rate_limit_window_seconds,
         ),
     )
-    dp.update.outer_middleware(AccessMiddleware(settings.allowed_user_ids))
+    dp.update.outer_middleware(AccessMiddleware(settings.has_access))
 
     async def _inject_research_client(handler, event, data):
         # aiogram копирует workflow_data до startup, поэтому клиент, подключённый

@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Awaitable, Callable, Collection
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from aiogram import BaseMiddleware
@@ -15,8 +15,8 @@ logger = logging.getLogger(__name__)
 class AccessMiddleware(BaseMiddleware):
     """Пропускает только апдейты от пользователей из белого списка."""
 
-    def __init__(self, allowed_user_ids: Collection[int]) -> None:
-        self.allowed_user_ids = allowed_user_ids
+    def __init__(self, has_access: Callable[[int | None], bool]) -> None:
+        self.has_access = has_access
 
     async def __call__(
         self,
@@ -30,7 +30,7 @@ class AccessMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         user: TgUser | None = data.get("event_from_user")
-        if user is not None and user.id in self.allowed_user_ids:
+        if user is not None and self.has_access(user.id):
             return await handler(event, data)
 
         bot = data.get("bot")

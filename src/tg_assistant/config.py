@@ -25,6 +25,8 @@ class Settings(DatabaseSettings):
         validation_alias=AliasChoices("TELEGRAM_BOT_TOKEN", "BOT_TOKEN")
     )
     allowed_user_ids: Annotated[frozenset[int], NoDecode] = frozenset()
+    # ALLOWED_USER_IDS=* — бот открыт для всех; данные у каждого пользователя свои.
+    open_access: bool = False
     # Кому присылать сообщения о необработанных ошибках. Пусто — никому.
     admin_ids: Annotated[frozenset[int], NoDecode] = frozenset()
     default_timezone: str = "Europe/Moscow"
@@ -164,6 +166,19 @@ class Settings(DatabaseSettings):
         if value is None or (isinstance(value, str) and not value.strip()):
             return None
         return value
+
+    @model_validator(mode="before")
+    @classmethod
+    def _star_means_open(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            raw = data.get("allowed_user_ids", data.get("ALLOWED_USER_IDS"))
+            if isinstance(raw, str) and raw.strip() == "*":
+                data = {k: v for k, v in data.items() if k.lower() != "allowed_user_ids"}
+                data["open_access"] = True
+        return data
+
+    def has_access(self, user_id: int | None) -> bool:
+        return user_id is not None and (self.open_access or user_id in self.allowed_user_ids)
 
     @field_validator("allowed_user_ids", "admin_ids", mode="before")
     @classmethod

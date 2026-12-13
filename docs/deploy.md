@@ -108,3 +108,10 @@ docker compose logs --tail 100
 docker compose restart
 docker compose down          # остановить
 ```
+
+## Открыть бота для всех
+
+`ALLOWED_USER_IDS=*` в `.env` (или в Variables на Railway) пускает любого пользователя
+Telegram, вносить id не нужно. Заметки, напоминания и архив у каждого свои. Админские
+функции по-прежнему только у `ADMIN_IDS`. Учтите, что публичный поиск (`/search`) идёт
+через вашу сессию Telethon, а нагрузку и ограничения Telegram делят все пользователи.
