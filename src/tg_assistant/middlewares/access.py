@@ -15,8 +15,14 @@ logger = logging.getLogger(__name__)
 class AccessMiddleware(BaseMiddleware):
     """Пропускает только апдейты от пользователей из белого списка."""
 
-    def __init__(self, has_access: Callable[[int | None], bool]) -> None:
+    def __init__(
+        self,
+        has_access: Callable[[int | None], bool],
+        on_stranger: Callable[[Update, TgUser, dict[str, Any]], Awaitable[bool]] | None = None,
+    ) -> None:
         self.has_access = has_access
+        # Принимает заявку от чужого; True — ответ уже отправлен, отказ не нужен.
+        self.on_stranger = on_stranger
 
     async def __call__(
         self,
@@ -39,6 +45,10 @@ class AccessMiddleware(BaseMiddleware):
             # с включёнными темами). Это не чужой пользователь: молча пропускаем,
             # без предупреждения в логе и без ответа «нет доступа».
             return None
+
+        if user is not None and isinstance(event, Update) and self.on_stranger is not None:
+            if await self.on_stranger(event, user, data):
+                return None
 
         if user is not None:
             logger.warning("Access denied for user %s (@%s)", user.id, user.username)

@@ -1,6 +1,7 @@
 from aiogram import Router
 
 from . import (
+    access_requests,
     archive,
     business,
     capture,
@@ -23,6 +24,7 @@ __all__ = ["BOT_COMMANDS", "build_router", "on_error"]
 def build_router() -> Router:
     router = Router()
     # До common: /start inline перехватывается раньше обычного /start.
+    router.include_router(access_requests.create_router())
     router.include_router(mention.create_router())
     router.include_router(common.create_router())
     router.include_router(notes.create_router())

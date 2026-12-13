@@ -81,3 +81,21 @@ async def test_own_bot_updates_are_ignored_silently():
     assert result is None
     handler.assert_not_awaited()
     update.message.answer.assert_not_awaited()
+
+
+async def test_stranger_hook_handles_update_without_denial():
+    handler = AsyncMock()
+    update = MagicMock()
+    update.__class__ = Update
+    update.business_message = update.edited_business_message = None
+    update.deleted_business_messages = None
+    update.message.answer = AsyncMock()
+    hook = AsyncMock(return_value=True)
+
+    await AccessMiddleware({42}.__contains__, hook)(
+        handler, update, {"event_from_user": tg_user(7)}
+    )
+
+    hook.assert_awaited_once()
+    handler.assert_not_awaited()
+    update.message.answer.assert_not_awaited()

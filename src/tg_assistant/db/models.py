@@ -176,6 +176,18 @@ class ClusterNode(Base):
     seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class AccessRequest(Base):
+    """Заявка на доступ к боту: pending → approved или denied решением владельца."""
+
+    __tablename__ = "access_requests"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    username: Mapped[str | None] = mapped_column(String(64))
+    first_name: Mapped[str] = mapped_column(String(128))
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=lambda: datetime.now(UTC))
+
+
 class AppState(Base):
     """Служебные значения, общие для всех узлов (например, время последнего бэкапа)."""
 
