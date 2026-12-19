@@ -9,6 +9,7 @@ from .bot import create_dispatcher
 from .config import Settings
 from .db import create_engine, create_session_factory, run_migrations
 from .leader import create_lock_engine, run_with_leadership, uses_leader_election
+from .logs import ephemeral_database_warning, setup_logging
 from .ops import Heartbeat, cancel
 
 logger = logging.getLogger(__name__)
@@ -69,10 +70,9 @@ async def run(settings: Settings) -> None:
 
 def main() -> None:
     settings = Settings()
-    logging.basicConfig(
-        level=settings.log_level.upper(),
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
+    setup_logging(settings.log_level)
+    if warning := ephemeral_database_warning(settings.database_url):
+        logger.warning(warning)
     if not settings.allowed_user_ids and not settings.open_access:
         logger.warning("ALLOWED_USER_IDS is empty: the bot will deny access to everyone")
     if settings.access_requests and not settings.approver_ids:
