@@ -11,7 +11,7 @@ from .branding import setup_bot_profile, setup_menu_button
 from .config import Settings
 from .db import access as access_repo
 from .handlers import access_requests, build_router, on_error
-from .middlewares import AccessMiddleware, DbMiddleware
+from .middlewares import AccessMiddleware, DbMiddleware, TracingMiddleware
 from .ops import backup_loop, cancel, notify_admins, ping_loop
 from .reminders.scheduler import run_scheduler
 from .research.client import connect_research
@@ -60,6 +60,8 @@ def create_dispatcher(
         if settings.access_requests
         else None
     )
+    # Первым: спан на весь апдейт, его детьми становятся БД и HTTP-запросы.
+    dp.update.outer_middleware(TracingMiddleware())
     dp.update.outer_middleware(AccessMiddleware(settings.has_access, on_stranger))
 
     async def _inject_research_client(handler, event, data):
