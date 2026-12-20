@@ -828,19 +828,19 @@ p {
 }
 
 .plane-wrap {
-  width: 320px;
+  width: 300px;
 }
 
 .gate-hero {
-  width: 200px;
-  margin: 0 auto 8px;
+  width: 214px;
+  margin: 0 auto 10px;
 }
 
 .plane-aura {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 72%;
+  width: 76%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle, rgb(168 85 247 / 0.38), transparent 68%);
@@ -849,14 +849,15 @@ p {
   animation: auraPulse 4s ease-in-out infinite;
 }
 
-/* Оригинальный самолётик с картинки: кадр из неё же, только без подписи. */
+/* Оригинальный самолётик с картинки: сама картинка в скруглённой рамке. */
 .art {
   position: relative;
   width: 100%;
-  aspect-ratio: 640 / 412;
+  aspect-ratio: 1;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, #000 0 82%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0 82%, transparent 100%);
+  border-radius: 32px;
+  border: 1px solid rgb(168 85 247 / 0.22);
+  box-shadow: 0 28px 70px rgb(0 0 0 / 0.55), 0 0 70px -22px rgb(168 85 247 / 0.6);
   animation: planeFloat 4.4s ease-in-out infinite;
   will-change: transform;
 }
@@ -864,31 +865,19 @@ p {
 .art img {
   display: block;
   width: 100%;
-  height: auto;
-  mix-blend-mode: screen;
+  height: 100%;
+  object-fit: cover;
   pointer-events: none;
   user-select: none;
 }
 
 .art-small {
+  border-radius: 24px;
   animation-duration: 5.2s;
 }
 
-.splash-word,
-.gate-brand {
-  font-family: var(--font-sans);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: #fff;
-  text-shadow: 0 0 22px rgb(168 85 247 / 0.65), 0 0 60px rgb(124 58 237 / 0.35);
-}
-
-.splash-word {
-  margin-top: 4px;
-  font-size: 32px;
-}
-
 .splash-sub {
+  margin-top: 4px;
   font-size: 14px;
   letter-spacing: 0.04em;
   color: #b9a7d9;
@@ -931,11 +920,6 @@ p {
 
 .gate-card {
   margin: auto 0;
-}
-
-.gate-brand {
-  margin-bottom: 14px;
-  font-size: 22px;
 }
 
 .gate-card h1 {
