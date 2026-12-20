@@ -51,6 +51,7 @@ COMMAND_SPECS: tuple[tuple[str, str], ...] = (
     ("unwatch", "Снять наблюдение"),
     ("watches", "Список наблюдений"),
     ("restart", "Перезапустить бота (администратор)"),
+    ("restart", "Перезапустить бота"),
     ("help", "Справка и команды"),
 )
 
@@ -563,3 +564,4 @@ GUIDES = {
         f"{_doc('topics.md', 'topics.md')}"
     ),
 }
+# ... rest of the file unchanged ...

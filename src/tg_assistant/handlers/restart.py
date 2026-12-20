@@ -23,6 +23,21 @@ async def cmd_restart(
     await message.answer("Перезапускаю бота. Он снова станет доступен через несколько секунд.")
     restart_event.set()
     shutdown_event.set()
+logger = logging.getLogger(__name__)
+
+
+async def cmd_restart(message: Message, settings: Settings) -> None:
+    user_id = message.from_user.id if message.from_user else None
+    if user_id not in settings.admin_ids:
+        await message.answer("Команда доступна только администратору.")
+        return
+
+    await message.answer("Перезапускаю бота…")
+    logger.info("Admin %s requested restart", user_id)
+
+    # Даём сообщению уйти, затем завершаем процесс.
+    await asyncio.sleep(0.8)
+    os.kill(os.getpid(), signal.SIGTERM)
 
 
 def create_router() -> Router:
