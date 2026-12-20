@@ -23,13 +23,16 @@ RUN apt-get update \
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    OTEL_METRICS_EXPORTER=none \
+    OTEL_LOGS_EXPORTER=none
 
 WORKDIR /app
 
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN pip install .
+RUN pip install . \
+    && opentelemetry-bootstrap -a install
 
 # База SQLite лежит в /app/data — сюда монтируется том (docker-compose, Railway).
 RUN useradd --create-home --uid 1000 bot \
@@ -42,4 +45,6 @@ USER bot
 HEALTHCHECK --interval=60s --timeout=10s --start-period=60s --retries=2 \
     CMD ["python", "-m", "tg_assistant.ops", "healthcheck"]
 
-CMD ["python", "-m", "tg_assistant"]
+# OpenTelemetry: Railway сам задаёт OTEL_EXPORTER_OTLP_ENDPOINT и принимает спаны.
+# Без него (локально, на своём сервере) запускаем как раньше, чтобы экспортёр не стучался в пустоту.
+CMD ["sh", "-c", "if [ -n \"$OTEL_EXPORTER_OTLP_ENDPOINT$OTEL_EXPORTER_OTLP_TRACES_ENDPOINT\" ]; then exec opentelemetry-instrument python -m tg_assistant; else exec python -m tg_assistant; fi"]
