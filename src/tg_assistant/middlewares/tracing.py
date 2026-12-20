@@ -9,6 +9,7 @@ from typing import Any
 
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, Update
+from aiogram.types.update import UpdateTypeLookupError
 from opentelemetry import trace
 from opentelemetry.trace import Tracer
 
@@ -25,10 +26,15 @@ class TracingMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
-        update_type = event.event_type if isinstance(event, Update) else "unknown"
-        attributes: dict[str, int | str] = {"telegram.update_type": update_type}
+        update_type = "unknown"
+        attributes: dict[str, int | str] = {}
         if isinstance(event, Update):
             attributes["telegram.update_id"] = event.update_id
+            try:
+                update_type = event.event_type
+            except UpdateTypeLookupError:
+                pass
+        attributes["telegram.update_type"] = update_type
         with self.tracer.start_as_current_span(
             f"telegram.update {update_type}", attributes=attributes
         ):
