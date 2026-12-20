@@ -73,8 +73,10 @@ def main() -> None:
         level=settings.log_level.upper(),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    if not settings.allowed_user_ids:
+    if not settings.allowed_user_ids and not settings.open_access:
         logger.warning("ALLOWED_USER_IDS is empty: the bot will deny access to everyone")
+    if settings.access_requests and not settings.approver_ids:
+        logger.warning("ACCESS_REQUESTS is on but ALLOWED_USER_IDS and ADMIN_IDS are empty")
     run_migrations(settings.database_url)
     asyncio.run(run(settings))
 

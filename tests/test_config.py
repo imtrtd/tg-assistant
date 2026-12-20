@@ -71,3 +71,14 @@ def test_blank_research_secrets_keep_search_off(monkeypatch):
     assert settings.telegram_api_id is None
     assert settings.telegram_api_hash is None
     assert not settings.research_enabled
+
+
+def test_star_opens_access_to_everyone(monkeypatch):
+    settings = make(monkeypatch, ALLOWED_USER_IDS="*")
+    assert settings.open_access and settings.has_access(123)
+    assert not settings.has_access(None)
+
+
+def test_whitelist_still_restricts(monkeypatch):
+    settings = make(monkeypatch, ALLOWED_USER_IDS="1")
+    assert settings.has_access(1) and not settings.has_access(2)

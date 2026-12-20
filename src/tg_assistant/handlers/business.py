@@ -82,10 +82,10 @@ async def resolve_owner(
             logger.warning("Unknown business connection %s", connection_id)
             return None
         connection = await repo.save_connection(session, info.id, info.user.id, info.is_enabled)
-        if info.user.id in settings.allowed_user_ids:
+        if settings.has_access(info.user.id):
             # Владелец мог ни разу не писать боту — тогда записи о нём ещё нет.
             await get_or_create_user(session, info.user, settings.default_timezone)
-    if not connection.is_enabled or connection.owner_id not in settings.allowed_user_ids:
+    if not connection.is_enabled or not settings.has_access(connection.owner_id):
         return None
     return await session.get(User, connection.owner_id)
 
@@ -94,7 +94,7 @@ async def on_connection(
     connection: TgBusinessConnection, bot: Bot, session: AsyncSession, settings: Settings
 ):
     owner = connection.user
-    if owner.id not in settings.allowed_user_ids:
+    if not settings.has_access(owner.id):
         logger.warning("Business connection from user %s outside whitelist ignored", owner.id)
         return
     await repo.save_connection(session, connection.id, owner.id, connection.is_enabled)

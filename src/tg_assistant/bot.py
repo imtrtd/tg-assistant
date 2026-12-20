@@ -9,7 +9,8 @@ from .botprofile import BotProfile
 from .botprofile import load as load_profile
 from .branding import setup_bot_profile, setup_menu_button
 from .config import Settings
-from .handlers import build_router, on_error
+from .db import access as access_repo
+from .handlers import access_requests, build_router, on_error
 from .middlewares import AccessMiddleware, DbMiddleware
 from .ops import backup_loop, cancel, notify_admins, ping_loop
 from .reminders.scheduler import run_scheduler
@@ -54,7 +55,12 @@ def create_dispatcher(
             settings.research_rate_limit_window_seconds,
         ),
     )
-    dp.update.outer_middleware(AccessMiddleware(settings.allowed_user_ids))
+    on_stranger = (
+        access_requests.make_handler(settings, session_factory)
+        if settings.access_requests
+        else None
+    )
+    dp.update.outer_middleware(AccessMiddleware(settings.has_access, on_stranger))
 
     async def _inject_research_client(handler, event, data):
         # aiogram копирует workflow_data до startup, поэтому клиент, подключённый
@@ -84,6 +90,9 @@ async def _on_startup(
     async with session_factory() as session:
         profile = await load_profile(session)
     dispatcher["bot_profile"] = profile
+    if settings.access_requests:
+        async with session_factory() as session:
+            settings.approved_user_ids.update(await access_repo.approved_ids(session))
     await _start_embedded_tunnel(dispatcher, settings)
     if settings.web_server_enabled:
         app = create_web_app(settings, session_factory, login_tokens, bot)

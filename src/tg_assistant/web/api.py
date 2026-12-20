@@ -130,7 +130,7 @@ async def login(request: web.Request) -> web.Response:
     token = (await _body(request)).get("token")
     user_id = request.app[LOGIN_TOKENS].redeem(token) if isinstance(token, str) else None
     settings = request.app[SETTINGS]
-    if user_id is None or user_id not in settings.allowed_user_ids:
+    if not settings.has_access(user_id):
         return _error(401, "Ссылка для входа недействительна или уже использована")
     user = await request[DB].get(User, user_id)
     if user is None:

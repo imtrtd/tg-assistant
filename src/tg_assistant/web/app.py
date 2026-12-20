@@ -79,14 +79,14 @@ async def auth(request: web.Request, handler):
             tg_user = parse_init_data(settings.telegram_bot_token.get_secret_value(), header[4:])
             if tg_user is None:
                 return json_error(401, "Данные входа Telegram недействительны")
-            if tg_user.id not in settings.allowed_user_ids:
+            if not settings.has_access(tg_user.id):
                 return json_error(403, f"Доступ закрыт. Ваш Telegram id: {tg_user.id}")
             user = await get_or_create_user(session, tg_user, settings.default_timezone)
         else:
             user_id = request.app[SIGNER].loads(request.cookies.get(SESSION_COOKIE, ""))
             if user_id is None:
                 return json_error(401, "Нужен вход")
-            if user_id not in settings.allowed_user_ids:
+            if not settings.has_access(user_id):
                 return json_error(403, "Доступ закрыт")
             user = await session.get(User, user_id)
             if user is None:
@@ -108,7 +108,7 @@ async def telegram_login(request: web.Request) -> web.Response:
     )
     if tg_user is None:
         raise web.HTTPFound("/#auth=invalid")
-    if tg_user.id not in settings.allowed_user_ids:
+    if not settings.has_access(tg_user.id):
         raise web.HTTPFound(f"/#auth=denied-{tg_user.id}")
     async with request.app[SESSION_FACTORY]() as session:
         await get_or_create_user(session, tg_user, settings.default_timezone)

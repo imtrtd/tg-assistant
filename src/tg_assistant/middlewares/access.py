@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Awaitable, Callable, Collection
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from aiogram import BaseMiddleware
@@ -15,8 +15,14 @@ logger = logging.getLogger(__name__)
 class AccessMiddleware(BaseMiddleware):
     """Пропускает только апдейты от пользователей из белого списка."""
 
-    def __init__(self, allowed_user_ids: Collection[int]) -> None:
-        self.allowed_user_ids = allowed_user_ids
+    def __init__(
+        self,
+        has_access: Callable[[int | None], bool],
+        on_stranger: Callable[[Update, TgUser, dict[str, Any]], Awaitable[bool]] | None = None,
+    ) -> None:
+        self.has_access = has_access
+        # Принимает заявку от чужого; True — ответ уже отправлен, отказ не нужен.
+        self.on_stranger = on_stranger
 
     async def __call__(
         self,
@@ -30,7 +36,7 @@ class AccessMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         user: TgUser | None = data.get("event_from_user")
-        if user is not None and user.id in self.allowed_user_ids:
+        if user is not None and self.has_access(user.id):
             return await handler(event, data)
 
         bot = data.get("bot")
@@ -39,6 +45,10 @@ class AccessMiddleware(BaseMiddleware):
             # с включёнными темами). Это не чужой пользователь: молча пропускаем,
             # без предупреждения в логе и без ответа «нет доступа».
             return None
+
+        if user is not None and isinstance(event, Update) and self.on_stranger is not None:
+            if await self.on_stranger(event, user, data):
+                return None
 
         if user is not None:
             logger.warning("Access denied for user %s (@%s)", user.id, user.username)
