@@ -111,7 +111,7 @@ function mark(x, y, s) {
 
 // янтарная плашка-подпись
 function pill(x, y, s, { size = 18, fill = SIGNAL, bg = SIGNAL_SOFT, line = SIGNAL_LINE } = {}) {
-  const w = s.length * size * 0.52 + size * 1.9;
+  const w = s.length * size * 0.64 + size * 1.9;
   const h = size * 2.3;
   return {
     w,
