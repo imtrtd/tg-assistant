@@ -1,1 +1,425 @@
-PLACEHOLDER_WILL_BE_REPLACED
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0f">
+<title>Ассистент</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="app" class="app" hidden>
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn" type="button" aria-label="Меню разделов" title="Меню" aria-expanded="false" aria-controls="menu"></button>
+    <button id="avatar" class="avatar avatar-btn" type="button" aria-label="Личный кабинет" title="Личный кабинет"></button>
+    <div class="topbar-text">
+      <h1 id="greeting">Ассистент</h1>
+      <p id="today" class="muted"></p>
+    </div>
+    <button id="settings-btn" class="icon-btn" type="button" aria-label="Настройки" title="Настройки" aria-expanded="false" aria-controls="settings"></button>
+    <button id="logout" class="icon-btn" type="button" aria-label="Выйти" title="Выйти" hidden></button>
+  </header>
+
+  <section id="settings" class="settings card" hidden aria-labelledby="settings-title">
+    <h2 id="settings-title">Настройки</h2>
+    <form id="settings-form">
+      <label class="field">
+        <span>Часовой пояс</span>
+        <input id="tz-input" list="tz-list" autocomplete="off" spellcheck="false" placeholder="Europe/Moscow или +3">
+        <datalist id="tz-list"></datalist>
+        <button class="link-btn" type="button" id="tz-detect">Определить автоматически</button>
+      </label>
+      <div class="field">
+        <span>Утренняя сводка</span>
+        <div class="row">
+          <label class="switch">
+            <input type="checkbox" id="digest-on">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Присылать план на день</span>
+          </label>
+          <input id="digest-time" type="time" value="08:00" aria-label="Время сводки">
+        </div>
+      </div>
+      <div id="bot-block" hidden>
+        <h3 class="group-title">Бот в Telegram</h3>
+        <p class="hint">Имя, описания, команды, кнопка и режимы применяются сразу. Аватар и имя пользователя остаются за @BotFather.</p>
+        <label class="field">
+          <span>Имя бота</span>
+          <input id="bot-name" maxlength="64" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>Текст кнопки меню</span>
+          <input id="bot-menu" maxlength="64" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Короткое описание (русский)</span>
+          <input id="bot-short-ru" maxlength="120" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Короткое описание (английский)</span>
+          <input id="bot-short-en" maxlength="120" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Описание в пустом чате (русский)</span>
+          <textarea id="bot-description-ru" rows="6" maxlength="512"></textarea>
+        </label>
+        <label class="field">
+          <span>Описание в пустом чате (английский)</span>
+          <textarea id="bot-description-en" rows="5" maxlength="512"></textarea>
+        </label>
+        <label class="field">
+          <span>Команды в личке — по строке «команда — описание»</span>
+          <textarea id="bot-commands" rows="10" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span>Команды в группах</span>
+          <textarea id="bot-group-commands" rows="10" spellcheck="false"></textarea>
+        </label>
+        <div class="field">
+          <span>Режимы</span>
+          <label class="switch">
+            <input type="checkbox" id="bot-topics">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Темы в личке</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="bot-sidebar">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Список тем сбоку</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="bot-business">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Архив чатов (Business)</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="bot-inline">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">«@бот текст» в чатах</span>
+          </label>
+        </div>
+        <div class="row end">
+          <button class="btn ghost" type="button" id="bot-save">Применить к боту</button>
+        </div>
+      </div>
+      <div class="row end">
+        <button class="btn plain" type="button" id="settings-cancel">Отмена</button>
+        <button class="btn primary" type="submit" id="settings-save">Сохранить</button>
+      </div>
+    </form>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Разделы">
+    <button class="tab" role="tab" id="tab-notes" data-tab="notes" aria-controls="panel-notes" aria-selected="true">
+      Заметки <span class="count" id="count-notes"></span>
+    </button>
+    <button class="tab" role="tab" id="tab-reminders" data-tab="reminders" aria-controls="panel-reminders" aria-selected="false">
+      Напоминания <span class="count" id="count-reminders"></span>
+    </button>
+    <button class="tab" role="tab" id="tab-archive" data-tab="archive" aria-controls="panel-archive" aria-selected="false">
+      Архив <span class="count alert" id="count-archive"></span>
+    </button>
+    <span class="tab-thumb" aria-hidden="true"></span>
+  </nav>
+
+  <main class="panels" data-active="today">
+    <section class="panel" id="panel-today" role="tabpanel" aria-label="Сегодня">
+      <div class="today-actions">
+        <button class="btn primary" type="button" id="today-new-note">Новая заметка</button>
+        <button class="btn ghost" type="button" id="today-new-reminder">Новое напоминание</button>
+      </div>
+      <div id="today-empty" class="card today-empty" hidden>
+        <div>
+          <b>На сегодня дел нет</b>
+          <span>Создайте заметку или напоминание — они появятся здесь.</span>
+        </div>
+        <div class="today-empty-actions">
+          <button class="btn primary" type="button" id="today-empty-note">Новая заметка</button>
+          <button class="btn ghost" type="button" id="today-empty-reminder">Новое напоминание</button>
+        </div>
+      </div>
+      <section class="stats" id="stats" aria-label="Сводка">
+        <div class="stat"><b id="stat-today">–</b><span id="stat-today-label">напоминаний сегодня</span></div>
+        <div class="stat"><b id="stat-next">–</b><span id="stat-next-label">следующее</span></div>
+        <div class="stat"><b id="stat-notes">–</b><span id="stat-notes-label">заметок</span></div>
+      </section>
+      <div class="today-grid" id="today-grid">
+        <article class="card today-card" aria-labelledby="today-reminders-title">
+          <div class="today-card-head">
+            <h2 id="today-reminders-title">Напоминания на сегодня</h2>
+            <button class="link-btn" type="button" id="today-all-reminders">Все</button>
+          </div>
+          <div id="today-reminders" class="today-list"></div>
+        </article>
+        <article class="card today-card" aria-labelledby="today-archive-title">
+          <div class="today-card-head">
+            <h2 id="today-archive-title">Архив чатов</h2>
+          </div>
+          <div class="today-archive" id="today-archive"></div>
+          <button class="btn ghost today-link" type="button" id="today-open-archive">Открыть архив</button>
+        </article>
+        <article class="card today-card" aria-labelledby="today-notes-title">
+          <div class="today-card-head">
+            <h2 id="today-notes-title">Последние заметки</h2>
+            <button class="link-btn" type="button" id="today-all-notes">Все</button>
+          </div>
+          <div id="today-notes" class="today-list"></div>
+        </article>
+      </div>
+      <section class="card calendar-card" id="calendar" aria-labelledby="calendar-title">
+        <div class="calendar-head">
+          <div>
+            <h2 class="calendar-title" id="calendar-title">Календарь</h2>
+            <p class="calendar-sub muted" id="calendar-month"></p>
+          </div>
+          <div class="calendar-nav">
+            <button class="icon-btn" type="button" id="calendar-prev" aria-label="Предыдущий месяц" title="Предыдущий месяц"></button>
+            <button class="btn plain calendar-today" type="button" id="calendar-goto-today">Сегодня</button>
+            <button class="icon-btn" type="button" id="calendar-next" aria-label="Следующий месяц" title="Следующий месяц"></button>
+          </div>
+        </div>
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+        </div>
+        <div class="calendar-grid" id="calendar-grid" role="grid" aria-labelledby="calendar-month"></div>
+        <div class="calendar-day" id="calendar-day" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <section class="panel" id="panel-search" role="tabpanel" aria-label="Поиск">
+      <h2 class="panel-title">Поиск</h2>
+      <label class="search search-global">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="global-search" type="search" placeholder="Заметки, напоминания, архив…" autocomplete="off" aria-label="Поиск по всему">
+      </label>
+      <div id="global-search-results" class="search-results" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes">
+      <h2 class="panel-title">Заметки</h2>
+      <form class="composer" id="note-form">
+        <textarea id="note-input" rows="1" maxlength="4000" placeholder="Новая заметка… #тег" aria-label="Текст заметки"></textarea>
+        <button class="btn primary" type="submit" id="note-submit" disabled>Сохранить</button>
+      </form>
+      <label class="search">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="search" type="search" placeholder="Поиск по заметкам" autocomplete="off" aria-label="Поиск по заметкам">
+      </label>
+      <div id="notes" class="list" aria-live="polite"></div>
+      <button class="btn ghost more" id="more" type="button" hidden>Показать ещё</button>
+    </section>
+
+    <section class="panel" id="panel-reminders" role="tabpanel" aria-labelledby="tab-reminders">
+      <h2 class="panel-title">Напоминания</h2>
+      <form class="composer" id="reminder-form">
+        <input id="reminder-input" type="text" maxlength="4000" placeholder="завтра в 9 позвонить маме" autocomplete="off" aria-label="Когда и о чём напомнить">
+        <button class="btn primary" type="submit" id="reminder-submit" disabled>Напомнить</button>
+      </form>
+      <div class="chips" id="chips" aria-label="Быстрый выбор времени"></div>
+      <div id="reminders" class="list" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" id="panel-digest" role="tabpanel" aria-label="Сводка">
+      <h2 class="panel-title">Сводка</h2>
+      <div class="card digest-card">
+        <div class="digest-row"><span>Напоминаний сегодня</span><b id="digest-today">–</b></div>
+        <div class="digest-row"><span>Следующее</span><b id="digest-next">–</b></div>
+        <div class="digest-row"><span>Заметок</span><b id="digest-notes">–</b></div>
+        <div class="digest-row"><span>Архив чатов</span><b id="digest-archive">–</b></div>
+        <p class="hint" id="digest-hint"></p>
+        <button class="btn ghost" type="button" id="digest-settings-btn">Настроить сводку</button>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-profile" role="tabpanel" aria-label="Личный кабинет">
+      <h2 class="panel-title">Личный кабинет</h2>
+      <div class="card profile-card">
+        <div class="profile-head">
+          <div class="avatar profile-avatar" id="profile-avatar" aria-hidden="true"></div>
+          <div class="profile-info">
+            <h3 id="profile-name">Ассистент</h3>
+            <p id="profile-username"></p>
+            <p id="profile-id"></p>
+          </div>
+        </div>
+        <div class="profile-actions">
+          <input id="avatar-input" type="file" accept="image/png,image/jpeg,image/webp,image/*" hidden>
+          <button class="btn ghost" type="button" id="avatar-pick">Добавить аватар</button>
+          <button class="btn plain" type="button" id="avatar-remove" hidden>Удалить аватар</button>
+        </div>
+        <div class="digest-rows profile-rows">
+          <div class="digest-row"><span>Часовой пояс</span><b id="profile-timezone">–</b></div>
+          <div class="digest-row"><span>Утренняя сводка</span><b id="profile-digest">–</b></div>
+          <div class="digest-row"><span>Заметок</span><b id="profile-notes">–</b></div>
+          <div class="digest-row"><span>Напоминаний</span><b id="profile-reminders">–</b></div>
+        </div>
+        <div class="profile-actions">
+          <button class="btn ghost" type="button" id="profile-settings">Настройки</button>
+          <button class="btn plain" type="button" id="profile-logout">Выйти</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-archive" role="tabpanel" aria-labelledby="tab-archive">
+      <h2 class="panel-title">Архив чатов</h2>
+
+      <div id="archive-home">
+        <div class="card archive-status" id="archive-status">
+          <div class="archive-status-head">
+            <span class="status-dot" id="archive-dot" aria-hidden="true"></span>
+            <b id="archive-state">Архив чатов</b>
+          </div>
+          <div class="archive-counts" id="archive-counts"></div>
+          <ol class="steps archive-steps" id="archive-setup" hidden>
+            <li>В @BotFather: Bot Settings → Business Mode → Turn on</li>
+            <li>В Telegram: Настройки → Telegram Business → Чат-боты</li>
+            <li>Выберите этого бота и чаты (нужен Telegram Premium)</li>
+          </ol>
+          <div class="archive-toggles">
+            <label class="switch">
+              <input type="checkbox" id="notify-edits">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Сообщать об изменённых</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="notify-deletes">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Сообщать об удалённых</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Архив">
+          <button type="button" role="tab" data-view="chats" aria-selected="true">Чаты</button>
+          <button type="button" role="tab" data-view="deleted" aria-selected="false">Удалённые <span class="count alert" id="count-deleted"></span></button>
+        </div>
+        <label class="search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="archive-search" type="search" placeholder="Найти чат" autocomplete="off" aria-label="Найти чат">
+        </label>
+        <div id="archive-list" class="list" aria-live="polite"></div>
+      </div>
+
+      <div id="archive-chat" hidden>
+        <div class="chat-head">
+          <button class="icon-btn" type="button" id="chat-back" aria-label="Назад к чатам" title="Назад"></button>
+          <div class="avatar small" id="chat-avatar" aria-hidden="true"></div>
+          <div class="chat-head-text">
+            <b id="chat-title"></b>
+            <span class="muted" id="chat-sub"></span>
+          </div>
+        </div>
+        <div class="chip-row" id="chat-filters" role="group" aria-label="Фильтр сообщений">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">Все</button>
+          <button class="chip" type="button" data-filter="edited" aria-pressed="false">Изменённые</button>
+          <button class="chip" type="button" data-filter="deleted" aria-pressed="false">Удалённые</button>
+        </div>
+        <button class="btn ghost more" id="chat-more" type="button" hidden>Показать раньше</button>
+        <div id="chat-messages" class="thread" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer muted" id="footer"></footer>
+
+  <div id="menu" class="menu-layer" hidden>
+    <button id="menu-scrim" class="menu-scrim" type="button" aria-label="Закрыть меню" tabindex="-1"></button>
+    <aside id="menu-panel" class="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <div class="menu-head">
+        <h2 id="menu-title">Разделы</h2>
+        <button id="menu-close" class="icon-btn" type="button" aria-label="Закрыть меню" title="Закрыть"></button>
+      </div>
+      <button class="menu-profile" type="button" data-section="profile" id="menu-profile">
+        <span class="avatar small menu-avatar" id="menu-avatar" aria-hidden="true"></span>
+        <span class="menu-profile-text">
+          <b id="menu-name">Ассистент</b>
+          <span>Личный кабинет</span>
+        </span>
+      </button>
+      <nav class="menu-list" aria-label="Разделы приложения">
+        <button class="menu-item" type="button" data-section="today">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Сегодня</span>
+          <span class="count" id="menu-count-today"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="search">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Поиск</span>
+        </button>
+        <button class="menu-item" type="button" data-section="notes">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Заметки</span>
+          <span class="count" id="menu-count-notes"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="reminders">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Напоминания</span>
+          <span class="count" id="menu-count-reminders"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="archive">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Архив</span>
+          <span class="count alert" id="menu-count-archive"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="digest">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Сводка</span>
+          <span class="menu-meta" id="menu-meta-digest"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="settings">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Настройки</span>
+        </button>
+      </nav>
+      <div class="menu-actions">
+        <p class="menu-label">Быстрые действия</p>
+        <button class="btn primary menu-action" type="button" id="menu-new-note">Новая заметка</button>
+        <button class="btn ghost menu-action" type="button" id="menu-new-reminder">Новое напоминание</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="gate" class="gate" hidden>
+  <div class="gate-card">
+    <div class="gate-hero" aria-hidden="true">
+      <div class="plane-aura"></div>
+      <div class="art art-small"><img src="/static/plane.jpg" alt="" width="640" height="640"></div>
+    </div>
+    <h1 id="gate-title">Вход в приложение</h1>
+    <p id="gate-text" class="muted"></p>
+    <div id="gate-login" class="gate-login" hidden>
+      <div id="gate-widget" class="gate-widget"></div>
+      <a id="gate-open-app" class="btn plain gate-open" href="#" target="_blank" rel="noopener">Открыть в Telegram</a>
+      <p class="gate-or muted">или одноразовой ссылкой:</p>
+    </div>
+    <ol id="gate-steps" class="steps">
+      <li>Откройте чат с ботом в Telegram</li>
+      <li>Отправьте команду <code>/web</code></li>
+      <li>Перейдите по ссылке из ответа</li>
+    </ol>
+  </div>
+</div>
+
+<div id="splash" class="splash" aria-label="Загрузка">
+  <div class="splash-scene">
+    <div class="plane-wrap">
+      <div class="plane-aura" aria-hidden="true"></div>
+      <div class="art" aria-hidden="true"><img src="/static/plane.jpg" alt="" width="640" height="640"></div>
+    </div>
+    <div class="splash-sub">Загрузка</div>
+    <div class="splash-bar" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/static/archive.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
