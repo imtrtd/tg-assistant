@@ -547,6 +547,7 @@ function bindMenu() {
 
   const panel = $("menu-panel");
   let tracking = false;
+  let pointerId = null;
   let startX = 0;
   let startY = 0;
   let dx = 0;
@@ -555,15 +556,11 @@ function bindMenu() {
   panel.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     tracking = true;
+    pointerId = event.pointerId;
     startX = event.clientX;
     startY = event.clientY;
     dx = 0;
     moved = false;
-    try {
-      panel.setPointerCapture(event.pointerId);
-    } catch {
-      /* синтетическое событие без активного указателя */
-    }
   });
   panel.addEventListener("pointermove", (event) => {
     if (!tracking) return;
@@ -572,6 +569,13 @@ function bindMenu() {
     if (!moved && Math.abs(deltaX) > 8 && Math.abs(deltaX) > Math.abs(deltaY)) {
       moved = true;
       panel.classList.add("swiping");
+      if (pointerId !== null) {
+        try {
+          panel.setPointerCapture(pointerId);
+        } catch {
+          /* синтетическое событие без активного указателя */
+        }
+      }
     }
     if (!moved) return;
     dx = Math.min(0, deltaX);
@@ -580,6 +584,10 @@ function bindMenu() {
   const finish = () => {
     if (!tracking) return;
     tracking = false;
+    if (pointerId !== null && panel.hasPointerCapture(pointerId)) {
+      panel.releasePointerCapture(pointerId);
+    }
+    pointerId = null;
     panel.classList.remove("swiping");
     if (moved && dx < -70) {
       ignoreClick = true;
