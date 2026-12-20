@@ -44,9 +44,9 @@
   --accent-soft: rgb(178 141 255 / 0.12);
   --accent-line: rgb(178 141 255 / 0.34);
   --on-accent: #0a0a0f;
-  --danger: #ff2bd6;
-  --danger-soft: rgb(255 43 214 / 0.1);
-  --ok: #3dff9e;
+  --danger: #d8b4fe;
+  --danger-soft: rgb(178 141 255 / 0.1);
+  --ok: #b28dff;
   --line: rgb(178 141 255 / 0.18);
   --line-strong: rgb(178 141 255 / 0.34);
   --shadow: none;
@@ -156,7 +156,7 @@ p {
   font-weight: 700;
   font-size: 22px;
   color: var(--on-accent);
-  background: linear-gradient(180deg, #ffb84a, var(--accent));
+  background: linear-gradient(180deg, var(--accent), var(--accent-deep));
   box-shadow: 0 8px 20px -8px rgb(178 141 255 / 0.55);
 }
 
@@ -245,7 +245,7 @@ p {
   margin-bottom: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgb(19 29 34 / 0.94);
+  background: rgb(20 20 28 / 0.94);
   box-shadow: var(--shadow-soft);
 }
 
@@ -414,7 +414,7 @@ p {
 }
 
 .btn.primary {
-  background: linear-gradient(180deg, #ffb84a, var(--accent));
+  background: linear-gradient(180deg, var(--accent), var(--accent-deep));
   color: var(--on-accent);
   box-shadow: 0 10px 22px -12px rgb(178 141 255 / 0.6);
 }
@@ -512,7 +512,7 @@ p {
   flex: none;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgb(19 29 34 / 0.7);
+  background: rgb(20 20 28 / 0.7);
   padding: 8px 14px;
   font-size: 14px;
   color: var(--text);
@@ -1187,7 +1187,7 @@ p {
 }
 
 .toast.error {
-  border-color: rgb(255 43 214 / 0.55);
+  border-color: rgb(178 141 255 / 0.55);
 }
 
 /* --- сводка ---------------------------------------------------------------- */
@@ -1240,7 +1240,7 @@ p {
   height: 100%;
   padding: 0;
   border: 0;
-  background: rgb(4 7 9 / 0.62);
+  background: rgb(10 10 15 / 0.62);
   opacity: 0;
   cursor: pointer;
   transition: opacity 0.25s var(--ease);
@@ -1263,7 +1263,7 @@ p {
   border-radius: 0 24px 24px 0;
   border: 1px solid var(--line-strong);
   border-left: 0;
-  background: linear-gradient(180deg, var(--surface), rgb(11 18 21 / 0.98));
+  background: linear-gradient(180deg, var(--surface), rgb(20 20 28 / 0.98));
   box-shadow: 18px 0 50px rgb(0 0 0 / 0.45);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1949,7 +1949,7 @@ body.menu-open {
 
 .status-dot.on {
   background: var(--ok);
-  box-shadow: 0 0 0 4px rgb(61 255 158 / 0.16);
+  box-shadow: 0 0 0 4px rgb(178 141 255 / 0.16);
 }
 
 .archive-counts {
@@ -2001,7 +2001,7 @@ body.menu-open {
   padding: 6px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: rgb(19 29 34 / 0.9);
+  background: rgb(20 20 28 / 0.9);
 }
 
 .segmented button {
@@ -2158,7 +2158,7 @@ body.menu-open {
 
 .bubble.deleted {
   background: var(--danger-soft);
-  border-color: rgb(255 43 214 / 0.4);
+  border-color: rgb(178 141 255 / 0.4);
 }
 
 .bubble-who {
