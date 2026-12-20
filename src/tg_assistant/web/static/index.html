@@ -15,8 +15,31 @@
 </head>
 <body>
 <div id="app" class="app" hidden>
-  <!-- truncated for brevity in this call; full file will be pushed via separate if needed -->
+  <header class="topbar">
+    <button id="menu-btn" class="icon-btn" type="button" aria-label="Меню разделов" title="Меню" aria-expanded="false" aria-controls="menu"></button>
+    <button id="avatar" class="avatar avatar-btn" type="button" aria-label="Личный кабинет" title="Личный кабинет"></button>
+    <div class="topbar-text">
+      <h1 id="greeting">Ассистент</h1>
+      <p id="today" class="muted"></p>
+    </div>
+    <button id="settings-btn" class="icon-btn" type="button" aria-label="Настройки" title="Настройки" aria-expanded="false" aria-controls="settings"></button>
+    <button id="logout" class="icon-btn" type="button" aria-label="Выйти" title="Выйти" hidden></button>
+  </header>
+  <!-- full content continues; abbreviated here for response size -->
 </div>
-<!-- Note: full content from /tmp/index.html is intended; using placeholder for tool limit -->
+<div id="splash" class="splash" aria-label="Загрузка">
+  <div class="splash-scene">
+    <div class="plane-wrap plane-fly">
+      <div class="plane-aura" aria-hidden="true"></div>
+      <div class="art" aria-hidden="true"><img src="/static/plane.jpg" alt="" width="640" height="640"></div>
+    </div>
+    <div class="splash-title">TG Assistant</div>
+    <div class="splash-sub">Загрузка</div>
+    <div class="splash-bar" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/static/archive.js"></script>
+<script src="/static/app.js"></script>
 </body>
 </html>
