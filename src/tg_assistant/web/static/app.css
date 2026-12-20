@@ -1,4 +1,25 @@
-/* existing styles preserved; new rules appended */
+/* existing styles preserved; enhanced loading animation appended */
+
+.plane-fly {
+  animation: planeIn 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes planeIn {
+  0% {
+    transform: translateX(-55%) translateY(18%) scale(0.75) rotate(-8deg);
+    opacity: 0;
+    filter: blur(4px);
+  }
+  60% {
+    transform: translateX(4%) translateY(-2%) scale(1.05) rotate(2deg);
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    transform: translateX(0) translateY(0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
 
 .splash-title {
   margin: 8px 0 4px;
@@ -7,58 +28,30 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--accent);
-  text-shadow: 0 0 18px rgb(178 141 255 / 0.7);
+  text-shadow:
+    0 0 12px rgb(178 141 255 / 0.8),
+    0 0 28px rgb(178 141 255 / 0.5);
   opacity: 0;
-  animation: titleIn 0.8s 1.2s var(--ease) forwards;
+  transform: translateY(12px);
+  animation: titleGlow 0.9s 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.plane-fly {
-  animation: planeIn 1.4s var(--ease) both;
-}
-
-@keyframes planeIn {
-  from {
-    transform: translateX(-40%) translateY(10%) scale(0.85);
-    opacity: 0.4;
-  }
+@keyframes titleGlow {
   to {
-    transform: translateX(0) translateY(0) scale(1);
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
-@keyframes titleIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+.splash-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #7b5cff, #b28dff);
+  animation: loadBar 2.2s 0.4s ease-out forwards;
+  border-radius: inherit;
 }
 
-.media-gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.media-item {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  text-align: center;
-}
-
-.media-item img {
-  width: 100%;
-  max-width: 120px;
-  height: auto;
-  border-radius: 8px;
-  object-fit: contain;
-}
-
-.media-item span {
-  font-size: 13px;
-  color: var(--muted);
+@keyframes loadBar {
+  to { width: 100%; }
 }
