@@ -82,3 +82,18 @@ def test_star_opens_access_to_everyone(monkeypatch):
 def test_whitelist_still_restricts(monkeypatch):
     settings = make(monkeypatch, ALLOWED_USER_IDS="1")
     assert settings.has_access(1) and not settings.has_access(2)
+
+
+def test_cloud_run_runs_web_only_without_bot_token(monkeypatch):
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("BOT_TOKEN", raising=False)
+    monkeypatch.setenv("K_SERVICE", "tg-assistant")
+    settings = Settings(_env_file=None)
+    assert settings.web_only_mode
+    assert settings.telegram_bot_token.get_secret_value() == ""
+
+
+def test_bot_mode_by_default(monkeypatch):
+    monkeypatch.delenv("K_SERVICE", raising=False)
+    monkeypatch.delenv("WEB_ONLY", raising=False)
+    assert not make(monkeypatch).web_only_mode

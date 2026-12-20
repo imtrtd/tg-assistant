@@ -150,8 +150,12 @@ async def login(request: web.Request) -> web.Response:
 
 async def login_options(request: web.Request) -> web.Response:
     """Что показать на странице входа: имя бота для кнопки «Войти через Telegram»."""
-    username = request.app[SETTINGS].bot_username.lstrip("@")
-    return web.json_response({"bot_username": username or None})
+    settings = request.app[SETTINGS]
+    username = settings.bot_username.lstrip("@")
+    data: dict[str, str | None] = {"bot_username": username or None}
+    if not settings.telegram_bot_token.get_secret_value():
+        data["error"] = "Не задан TELEGRAM_BOT_TOKEN — вход через Telegram пока недоступен."
+    return web.json_response(data)
 
 
 async def logout(request: web.Request) -> web.Response:

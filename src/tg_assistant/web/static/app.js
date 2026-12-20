@@ -468,7 +468,16 @@ async function showLoginWidget(replaceText) {
     return;
   }
   const bot = options && options.bot_username;
-  if (!bot || !/^\w{3,64}$/.test(bot)) return;
+  if (options && options.error) {
+    $("gate-text").textContent = options.error;
+    return;
+  }
+  if (!bot || !/^\w{3,64}$/.test(bot)) {
+    if (replaceText) {
+      $("gate-text").textContent = "Вход через Telegram не настроен: укажите BOT_USERNAME.";
+    }
+    return;
+  }
   if (replaceText) {
     $("gate-text").textContent = "Войдите через Telegram — достаточно подтвердить вход в приложении.";
   }

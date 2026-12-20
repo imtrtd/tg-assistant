@@ -412,6 +412,20 @@ async def test_login_options(client, settings):
     }
 
 
+async def test_web_only_starts_without_bot_token(session_factory, tokens, monkeypatch):
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("BOT_TOKEN", raising=False)
+    monkeypatch.setenv("K_SERVICE", "tg-assistant")
+    settings = Settings(_env_file=None)
+    assert settings.web_only_mode
+    app = create_web_app(settings, session_factory, tokens)
+    async with TestClient(TestServer(app)) as client:
+        assert (await client.get("/")).status == 200
+        options = await (await client.get("/api/login-options")).json()
+        assert options["bot_username"] is None
+        assert "TELEGRAM_BOT_TOKEN" in options["error"]
+
+
 async def test_csp_allows_login_widget_frame(client):
     resp = await client.get("/")
     assert "frame-src https://oauth.telegram.org" in resp.headers["Content-Security-Policy"]

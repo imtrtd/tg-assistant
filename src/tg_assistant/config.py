@@ -22,7 +22,14 @@ class Settings(DatabaseSettings):
     """Настройки приложения из переменных окружения и файла .env."""
 
     telegram_bot_token: SecretStr = Field(
-        validation_alias=AliasChoices("TELEGRAM_BOT_TOKEN", "BOT_TOKEN")
+        default=SecretStr(""),
+        validation_alias=AliasChoices("TELEGRAM_BOT_TOKEN", "BOT_TOKEN"),
+    )
+    # Только веб-интерфейс, без Telegram-бота: так публикуется веб-приложение
+    # (Cloud Run сам выставляет K_SERVICE и PORT). Включается и вручную: WEB_ONLY=true.
+    web_only: bool = False
+    cloud_run_service: str = Field(
+        "", validation_alias=AliasChoices("K_SERVICE", "CLOUD_RUN_SERVICE")
     )
     allowed_user_ids: Annotated[frozenset[int], NoDecode] = frozenset()
     # ALLOWED_USER_IDS=* — бот открыт для всех; данные у каждого пользователя свои.
@@ -129,6 +136,10 @@ class Settings(DatabaseSettings):
         if value and not value.startswith(("http://", "https://")):
             raise ValueError("WEB_APP_URL must start with http:// or https://")
         return value
+
+    @property
+    def web_only_mode(self) -> bool:
+        return self.web_only or bool(self.cloud_run_service)
 
     @property
     def web_enabled(self) -> bool:

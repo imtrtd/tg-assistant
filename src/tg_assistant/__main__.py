@@ -10,6 +10,7 @@ from .config import Settings
 from .db import create_engine, create_session_factory, run_migrations
 from .leader import create_lock_engine, run_with_leadership, uses_leader_election
 from .ops import Heartbeat, cancel
+from .web import LoginTokens, create_web_app, start_web_server
 
 logger = logging.getLogger(__name__)
 
@@ -67,12 +68,44 @@ async def run(settings: Settings) -> None:
         await engine.dispose()
 
 
+async def run_web(settings: Settings) -> None:
+    """Только веб-интерфейс: слушает PORT и не запускает Telegram-бота.
+
+    Так контейнер публикуется как веб-приложение (Cloud Run): порт открыт сразу,
+    даже если TELEGRAM_BOT_TOKEN ещё не задан.
+    """
+    engine = create_engine(settings.database_url)
+    app = create_web_app(settings, create_session_factory(engine), LoginTokens())
+    runner = await start_web_server(app, settings.web_host, settings.web_port)
+    heartbeat = Heartbeat(settings.heartbeat_file)
+    heartbeat.beat()
+    heartbeat.start_watchdog()
+    heartbeat_task = asyncio.create_task(heartbeat.run())
+    shutdown = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        with contextlib.suppress(NotImplementedError):  # Windows
+            loop.add_signal_handler(sig, shutdown.set)
+    try:
+        await shutdown.wait()
+    finally:
+        await cancel(heartbeat_task)
+        await runner.cleanup()
+        await engine.dispose()
+
+
 def main() -> None:
     settings = Settings()
     logging.basicConfig(
         level=settings.log_level.upper(),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    if settings.web_only_mode:
+        if not settings.telegram_bot_token.get_secret_value():
+            logger.warning("TELEGRAM_BOT_TOKEN is empty: login via Telegram is unavailable")
+        run_migrations(settings.database_url)
+        asyncio.run(run_web(settings))
+        return
     if not settings.allowed_user_ids and not settings.open_access:
         logger.warning("ALLOWED_USER_IDS is empty: the bot will deny access to everyone")
     if settings.access_requests and not settings.approver_ids:
