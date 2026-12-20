@@ -828,13 +828,11 @@ p {
 }
 
 .plane-wrap {
-  width: 240px;
-  height: 184px;
+  width: 320px;
 }
 
 .gate-hero {
-  width: 164px;
-  height: 124px;
+  width: 200px;
   margin: 0 auto 8px;
 }
 
@@ -851,58 +849,29 @@ p {
   animation: auraPulse 4s ease-in-out infinite;
 }
 
-.plane {
+/* Оригинальный самолётик с картинки: кадр из неё же, только без подписи. */
+.art {
   position: relative;
   width: 100%;
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 0 16px rgb(168 85 247 / 0.7)) drop-shadow(0 0 46px rgb(124 58 237 / 0.4));
+  aspect-ratio: 640 / 412;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 0 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0 82%, transparent 100%);
   animation: planeFloat 4.4s ease-in-out infinite;
   will-change: transform;
 }
 
-.plane-small {
+.art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  user-select: none;
+}
+
+.art-small {
   animation-duration: 5.2s;
-}
-
-.plane .wing-top,
-.plane .wing-bottom,
-.plane .wing-keel {
-  stroke: rgb(245 243 255 / 0.25);
-  stroke-width: 0.8;
-  stroke-linejoin: round;
-}
-
-.plane .link {
-  fill: none;
-  stroke: rgb(192 132 252 / 0.34);
-  stroke-width: 1;
-  animation: netPulse 4s ease-in-out infinite;
-}
-
-.plane .node {
-  fill: #c084fc;
-  filter: drop-shadow(0 0 5px rgb(192 132 252 / 0.8));
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: nodePulse 2.8s ease-in-out infinite;
-}
-
-.plane .node:nth-of-type(2n) {
-  animation-delay: -1.3s;
-}
-
-.plane .spark {
-  fill: #f5d0fe;
-  animation: twinkle 2.2s ease-in-out infinite;
-}
-
-.plane .spark:nth-of-type(2n) {
-  animation-delay: -0.8s;
-}
-
-.plane .spark:nth-of-type(3n) {
-  animation-delay: -1.5s;
 }
 
 .splash-word,
@@ -971,7 +940,7 @@ p {
 
 .gate-card h1 {
   margin: 0 0 8px;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: #fff;
