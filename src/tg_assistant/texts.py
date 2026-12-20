@@ -7,7 +7,7 @@ import html
 
 from aiogram.types import BotCommand
 
-# Команды, которые имеют смысл только в личке: архив и одноразовая ссылка в браузер.
+# Команды только для лички: архив, вход в браузер и перезапуск.
 PRIVATE_ONLY = frozenset(
     {
         "archive",
@@ -22,6 +22,7 @@ PRIVATE_ONLY = frozenset(
         "watch",
         "unwatch",
         "watches",
+        "restart",
     }
 )
 
@@ -49,11 +50,13 @@ COMMAND_SPECS: tuple[tuple[str, str], ...] = (
     ("watch", "Наблюдение"),
     ("unwatch", "Снять наблюдение"),
     ("watches", "Список наблюдений"),
+    ("restart", "Перезапустить бота (администратор)"),
     ("help", "Справка и команды"),
 )
 
 BOT_COMMANDS = [BotCommand(command=name, description=desc) for name, desc in COMMAND_SPECS]
 GROUP_COMMANDS = [cmd for cmd in BOT_COMMANDS if cmd.command not in PRIVATE_ONLY]
+ADMIN_ONLY = frozenset({"restart"})
 
 DESCRIPTION_RU = (
     "Личный ассистент в Telegram.\n\n"
@@ -95,6 +98,8 @@ def command_help(commands: list[BotCommand] | None = None) -> str:
     items = commands if commands is not None else BOT_COMMANDS
     lines = ["<b>Команды</b>"]
     for cmd in items:
+        if cmd.command in ADMIN_ONLY:
+            continue
         desc = cmd.description[:1].lower() + cmd.description[1:]
         lines.append(f"/{cmd.command} — {html.escape(desc)}")
     lines += [

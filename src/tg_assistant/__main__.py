@@ -15,10 +15,17 @@ from .web import LoginTokens, create_web_app, start_web_server
 logger = logging.getLogger(__name__)
 
 
-async def run(settings: Settings) -> None:
+async def run(settings: Settings) -> bool:
     engine = create_engine(settings.database_url)
     bot = Bot(token=settings.telegram_bot_token.get_secret_value())
-    dp = create_dispatcher(settings, create_session_factory(engine))
+    shutdown = asyncio.Event()
+    restart_requested = asyncio.Event()
+    dp = create_dispatcher(
+        settings,
+        create_session_factory(engine),
+        shutdown_event=shutdown,
+        restart_event=restart_requested,
+    )
 
     async def run_bot(stop: asyncio.Event) -> None:
         polling = asyncio.create_task(
@@ -40,7 +47,6 @@ async def run(settings: Settings) -> None:
     heartbeat.start_watchdog()
     heartbeat_task = asyncio.create_task(heartbeat.run())
 
-    shutdown = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         with contextlib.suppress(NotImplementedError):  # Windows
@@ -66,6 +72,7 @@ async def run(settings: Settings) -> None:
         await cancel(heartbeat_task)
         await bot.session.close()
         await engine.dispose()
+    return restart_requested.is_set()
 
 
 async def run_web(settings: Settings) -> None:
@@ -111,7 +118,8 @@ def main() -> None:
     if settings.access_requests and not settings.approver_ids:
         logger.warning("ACCESS_REQUESTS is on but ALLOWED_USER_IDS and ADMIN_IDS are empty")
     run_migrations(settings.database_url)
-    asyncio.run(run(settings))
+    while asyncio.run(run(settings)):
+        logger.info("Restart requested from Telegram; restarting bot")
 
 
 if __name__ == "__main__":
