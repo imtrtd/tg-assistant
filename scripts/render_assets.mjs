@@ -1,11 +1,10 @@
-// Рисует картинки бота по дизайн-системе imtrtd: аватар, картинку описания, баннеры
-// разделов и иконки мини-приложения. Тёмная тема, один акцент (violet), квадратные
-// углы со срезом, волосяные линии, моно-лейблы, звёздное небо.
+// Рисует картинки бота в стиле «ночная смена»: глубокий сине-зелёный фон,
+// тёплый кремовый текст, янтарный акцент, скруглённые панели с мягкой тенью,
+// заголовки с засечками (Georgia) и спокойный текст Arimo.
 //
-// Шрифты — из web/static/fonts (Arimo, Geist Mono, Space Grotesk, все OFL).
-// PNG рендерит Chromium через Playwright; рядом пишется SVG-исходник (шрифты в нём
-// по имени, без встраивания). Запуск из корня репозитория:
-//   node scripts/render_assets.mjs
+// Шрифты — из web/static/fonts (Arimo, Geist Mono, все OFL).
+// PNG рендерит Chromium через Playwright; рядом пишется SVG-исходник.
+// Запуск из корня репозитория: node scripts/render_assets.mjs
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -20,23 +19,30 @@ const ASSETS = join(ROOT, "src/tg_assistant/assets");
 const STATIC = join(ROOT, "src/tg_assistant/web/static");
 const FONTS = join(STATIC, "fonts");
 
-// токены imtrtd
-const INK = "#0a0a0f";
-const INK_SOFT = "#14141c";
-const INK_RAISE = "#1c1c27";
-const PAPER = "#f3effa";
-const FOG = "#c8cedb";
-const MUTE = "#8b93a7";
-const SIGNAL = "#b28dff";
-const SIGNAL_DEEP = "#7b5cff";
-const HAIR = "rgb(178 141 255 / 0.18)";
-const HAIR_STRONG = "rgb(178 141 255 / 0.34)";
-const OK = "#3dff9e";
-const ERROR = "#ff2bd6";
+// «ночная смена»
+const INK = "#0d1418";
+const SURFACE = "#131d22";
+const RAISE = "#18262c";
+const PANEL_TOP = "#1a2a30";
+const PANEL_BOTTOM = "#121c21";
+const PAPER = "#f4ecd8";
+const FOG = "#d7d4c7";
+const MUTE = "#9ca8a4";
+const SIGNAL = "#f5a623";
+const SIGNAL_LIGHT = "#ffb84a";
+const SIGNAL_DEEP = "#c97e0f";
+const ON_SIGNAL = "#17120a";
+const HAIR = "rgb(244 236 216 / 0.12)";
+const HAIR_STRONG = "rgb(244 236 216 / 0.24)";
+const SIGNAL_SOFT = "rgb(245 166 35 / 0.13)";
+const SIGNAL_LINE = "rgb(245 166 35 / 0.32)";
+const OK = "#7ed9a4";
+const ERROR = "#ff7a6b";
+const ERROR_SOFT = "rgb(255 122 107 / 0.14)";
+const ERROR_LINE = "rgb(255 122 107 / 0.4)";
 
 const SANS = "Arial, Arimo, sans-serif";
-const DISPLAY = "'Space Grotesk', Arimo, Arial, sans-serif";
-const MONO = "'Geist Mono', ui-monospace, monospace";
+const DISPLAY = "Georgia, 'DejaVu Serif', 'Liberation Serif', Times, serif";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -45,52 +51,37 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 function svg(w, h, body) {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
-    `<defs><linearGradient id="card" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="${INK_RAISE}"/><stop offset="1" stop-color="${INK_SOFT}"/>` +
+    `<defs>` +
+    `<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="${PANEL_TOP}"/><stop offset="1" stop-color="${PANEL_BOTTOM}"/>` +
+    `</linearGradient>` +
+    `<linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="${SIGNAL_LIGHT}"/><stop offset="1" stop-color="${SIGNAL}"/>` +
     `</linearGradient>` +
     `<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">` +
-    `<stop offset="0" stop-color="${SIGNAL_DEEP}" stop-opacity="0.28"/>` +
+    `<stop offset="0" stop-color="${SIGNAL_DEEP}" stop-opacity="0.32"/>` +
     `<stop offset="1" stop-color="${SIGNAL_DEEP}" stop-opacity="0"/>` +
-    `</radialGradient></defs>${body}</svg>`
+    `</radialGradient>` +
+    `<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">` +
+    `<feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000000" flood-opacity="0.4"/>` +
+    `</filter>` +
+    `</defs>${body}</svg>`
   );
 }
 
-// детерминированное звёздное небо
-function stars(w, h, count, seed = 7) {
-  let x = seed;
-  const rnd = () => ((x = (x * 1103515245 + 12345) % 2147483648) / 2147483648);
-  let out = "";
-  for (let i = 0; i < count; i++) {
-    const cx = (rnd() * w).toFixed(1);
-    const cy = (rnd() * h).toFixed(1);
-    const r = (0.6 + rnd() * 1.1).toFixed(2);
-    const violet = rnd() < 0.3;
-    const op = (0.18 + rnd() * 0.5).toFixed(2);
-    out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${violet ? SIGNAL : PAPER}" opacity="${op}"/>`;
-  }
-  return out;
-}
-
-function ground(w, h, { glowX = 0.75, glowY = 0.35, glowR = 0.55, count } = {}) {
+function ground(w, h, { glowX = 0.84, glowY = 0.1, glowR = 0.55 } = {}) {
   const r = Math.max(w, h) * glowR;
   return (
     `<rect width="${w}" height="${h}" fill="${INK}"/>` +
-    `<circle cx="${w * glowX}" cy="${h * glowY}" r="${r}" fill="url(#glow)"/>` +
-    stars(w, h, count ?? Math.round((w * h) / 2600))
+    `<circle cx="${(w * glowX).toFixed(1)}" cy="${(h * glowY).toFixed(1)}" r="${r.toFixed(1)}" fill="url(#glow)"/>`
   );
 }
 
-// многоугольник со срезанными правым верхним и левым нижним углами (как знак I/TD)
-function cutPath(x, y, w, h, c) {
-  return `M${x} ${y}H${x + w - c}L${x + w} ${y + c}V${y + h}H${x + c}L${x} ${y + h - c}Z`;
-}
-
-function cutRect(x, y, w, h, c, attrs) {
-  return `<path d="${cutPath(x, y, w, h, c)}" ${attrs}/>`;
-}
-
-function card(x, y, w, h, c = 18) {
-  return cutRect(x, y, w, h, c, `fill="url(#card)" stroke="${HAIR}" stroke-width="2"`);
+function frame(w, h, m, r) {
+  return (
+    `<rect x="${m}" y="${m}" width="${w - 2 * m}" height="${h - 2 * m}" rx="${r}" ` +
+    `fill="none" stroke="${HAIR}" stroke-width="1.5"/>`
+  );
 }
 
 function text(x, y, s, { size, fill = PAPER, family = SANS, weight = 400, ls = 0, anchor = "start", extra = "" }) {
@@ -100,76 +91,46 @@ function text(x, y, s, { size, fill = PAPER, family = SANS, weight = 400, ls = 0
   );
 }
 
-const label = (x, y, s, size, fill = MUTE, anchor = "start") =>
-  text(x, y, s.toUpperCase(), { size, fill, family: MONO, ls: size * 0.14, anchor });
+const display = (x, y, s, size, fill = PAPER) =>
+  text(x, y, s, { size, fill, family: DISPLAY, weight: 700, ls: -size * 0.012 });
 
-const display = (x, y, s, size, fill = PAPER, anchor = "start") =>
-  text(x, y, s, { size, fill, family: DISPLAY, weight: 600, ls: -size * 0.03, anchor });
-
-// индекс раздела: короткая линия акцентом и моно-подпись
-function index(x, y, s, size) {
-  const line = size * 1.6;
-  return (
-    `<rect x="${x}" y="${y - size * 0.38}" width="${line}" height="2" fill="${SIGNAL}"/>` +
-    label(x + line + size * 0.6, y, s, size, SIGNAL)
-  );
-}
-
-function chip(x, y, s, size, { color = FOG, border = HAIR_STRONG } = {}) {
-  const w = s.length * size * 0.74 + size * 1.6;
-  const h = size * 2.3;
-  return {
-    w,
-    svg:
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${border}" stroke-width="1.5"/>` +
-      label(x + size * 0.8, y + h / 2 + size * 0.36, s, size, color),
-  };
-}
-
-function chips(x, y, items, size, gap) {
-  let out = "";
-  let cx = x;
-  for (const item of items) {
-    const c = chip(cx, y, item, size);
-    out += c.svg;
-    cx += c.w + gap;
-  }
-  return out;
-}
-
-// маленький квадрат-маркер списка, как на imtrtd.space
-const bullet = (x, y, s, fill = SIGNAL) => `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${fill}"/>`;
-
-// знак бота: срезанный фиолетовый квадрат с буквами «TA» цветом ink
+// знак бота: янтарный скруглённый квадрат с буквами «TA» цветом ink
 function mark(x, y, s) {
   return (
-    cutRect(x, y, s, s, s * 0.16, `fill="${SIGNAL}"`) +
-    text(x + s / 2, y + s * 0.66, "TA", {
+    `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * 0.24}" fill="url(#amber)"/>` +
+    text(x + s / 2, y + s * 0.67, "TA", {
       size: s * 0.46,
-      fill: INK,
+      fill: ON_SIGNAL,
       family: DISPLAY,
-      weight: 600,
-      ls: -s * 0.02,
+      weight: 700,
+      ls: -s * 0.01,
       anchor: "middle",
     })
   );
 }
 
-// волосяная рамка с засечками по углам
-function frame(w, h, m) {
-  const t = 22;
-  const ticks = [
-    [m, m, 1, 1],
-    [w - m, m, -1, 1],
-    [m, h - m, 1, -1],
-    [w - m, h - m, -1, -1],
-  ]
-    .map(
-      ([x, y, dx, dy]) =>
-        `<path d="M${x} ${y + dy * t}V${y}H${x + dx * t}" fill="none" stroke="${SIGNAL}" stroke-width="2"/>`,
-    )
-    .join("");
-  return `<rect x="${m}" y="${m}" width="${w - 2 * m}" height="${h - 2 * m}" fill="none" stroke="${HAIR}" stroke-width="1.5"/>${ticks}`;
+// янтарная плашка-подпись
+function pill(x, y, s, { size = 18, fill = SIGNAL, bg = SIGNAL_SOFT, line = SIGNAL_LINE } = {}) {
+  const w = s.length * size * 0.52 + size * 1.9;
+  const h = size * 2.3;
+  return {
+    w,
+    svg:
+      `<rect x="${x}" y="${y}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h / 2).toFixed(1)}" ` +
+      `fill="${bg}" stroke="${line}" stroke-width="1.5"/>` +
+      text(x + size * 0.95, y + h / 2 + size * 0.36, s, { size, fill, weight: 600 }),
+  };
+}
+
+function pillRow(x, y, items, { size = 18, fill = FOG, bg = "none", line = HAIR_STRONG } = {}) {
+  let out = "";
+  let cx = x;
+  for (const item of items) {
+    const p = pill(cx, y, item, { size, fill, bg, line });
+    out += p.svg;
+    cx += p.w + size * 0.8;
+  }
+  return out;
 }
 
 // --- аватар, описание, иконка ------------------------------------------------
@@ -177,30 +138,34 @@ function frame(w, h, m) {
 function avatar() {
   // Telegram обрезает аватар кругом: всё важное — в центре.
   const s = 640;
-  return svg(s, s, ground(s, s, { glowX: 0.5, glowY: 0.5, glowR: 0.5, count: 120 }) + mark(170, 170, 300));
+  return svg(s, s, ground(s, s, { glowX: 0.5, glowY: 0.5, glowR: 0.5 }) + mark(170, 170, 300));
 }
 
 function description() {
   const w = 640;
   const h = 360;
-  let b = ground(w, h, { glowX: 0.85, glowY: 0.2 });
-  b += frame(w, h, 16);
-  b += index(44, 66, "tg-assistant · бот", 14);
-  b += display(44, 132, "Заметки,", 44);
-  b += display(44, 180, "напоминания,", 44);
-  b += display(44, 228, "архив чатов", 44, SIGNAL);
-  b += text(44, 266, "Напишите или перешлите — бот сохранит.", { size: 17, fill: FOG });
-  b += chips(44, 292, ["/note", "/remind", "/archive"], 13, 10);
-  b += mark(486, 44, 110);
+  let b = ground(w, h, { glowX: 0.86, glowY: 0.12 });
+  b += frame(w, h, 16, 24);
+  b += pill(38, 42, "tg-assistant · бот", { size: 13 }).svg;
+  b += display(38, 128, "Заметки,", 42);
+  b += display(38, 172, "напоминания,", 42);
+  b += display(38, 216, "архив чатов", 42, SIGNAL);
+  b += text(38, 252, "Напишите или перешлите — бот сохранит.", { size: 16, fill: FOG });
+  b += pillRow(38, 276, ["/note", "/remind", "/archive"], { size: 13 });
+  b += mark(484, 40, 104);
   return svg(w, h, b);
 }
 
 function icon() {
   // viewBox 64: фон ink (иконки на домашнем экране не бывают прозрачными), знак по центру
+  const s = 48;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
+    `<defs><linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="${SIGNAL_LIGHT}"/><stop offset="1" stop-color="${SIGNAL}"/>` +
+    `</linearGradient></defs>` +
     `<rect width="64" height="64" fill="${INK}"/>` +
-    mark(8, 8, 48).replace(/font-size="[^"]+"/, 'font-size="22"') +
+    mark(8, 8, s) +
     `</svg>`
   );
 }
@@ -218,161 +183,192 @@ const BANNERS = {
   guide: ["07", "Инструкции", "Деплой, @BotFather, архив и стирание", ["/topics", "/wipe"]],
 };
 
-const CX = 744;
-const CY = 96;
-const CW = 448;
-const CH = 448;
+const CX = 736;
+const CY = 84;
+const CW = 472;
+const CH = 472;
 
-function row(y, left, right, { leftColor = MUTE, rightColor = PAPER, line = true } = {}) {
+function card() {
   return (
-    label(CX + 40, y, left, 18, leftColor) +
-    text(CX + CW - 40, y, right, { size: 24, fill: rightColor, family: SANS, anchor: "end" }) +
-    (line ? `<rect x="${CX + 40}" y="${y + 26}" width="${CW - 80}" height="1.5" fill="${HAIR}"/>` : "")
+    `<rect x="${CX}" y="${CY}" width="${CW}" height="${CH}" rx="34" ` +
+    `fill="url(#panel)" stroke="${HAIR}" stroke-width="1.5" filter="url(#shadow)"/>`
   );
 }
 
-function bars(x, y, widths, gap = 26, fill = FOG) {
-  return widths
-    .map((w, i) => `<rect x="${x}" y="${y + i * gap}" width="${w}" height="8" fill="${fill}" opacity="0.32"/>`)
-    .join("");
+function row(y, left, right) {
+  return (
+    text(CX + 34, y, left, { size: 15, fill: MUTE, weight: 600 }) +
+    text(CX + CW - 34, y, right, { size: 22, fill: PAPER, anchor: "end" }) +
+    `<rect x="${CX + 34}" y="${y + 20}" width="${CW - 68}" height="1" fill="${HAIR}"/>`
+  );
 }
 
 const CARDS = {
   home() {
-    let b = card(CX, CY, CW, CH);
-    b += mark(CX + 40, CY + 40, 96);
-    b += label(CX + 156, CY + 86, "tg-assistant", 18, SIGNAL);
-    b += label(CX + 156, CY + 116, "online", 15, MUTE);
-    b += `<circle cx="${CX + 245}" cy="${CY + 110}" r="6" fill="${OK}"/>`;
+    let b = mark(CX + 34, CY + 34, 88);
+    b += text(CX + 142, CY + 76, "tg-assistant", { size: 25, fill: PAPER, family: DISPLAY, weight: 700 });
+    b += `<circle cx="${CX + 148}" cy="${CY + 98}" r="5" fill="${OK}"/>`;
+    b += text(CX + 162, CY + 103, "на связи", { size: 15, fill: MUTE });
     const items = ["Заметки", "Напоминания", "Архив чатов", "Сводка дня"];
     items.forEach((it, i) => {
-      const y = CY + 214 + i * 56;
-      b += label(CX + 40, y, `0${i + 1}`, 17, SIGNAL);
-      b += text(CX + 96, y + 1, it, { size: 27, fill: PAPER });
-      b += `<rect x="${CX + 40}" y="${y + 22}" width="${CW - 80}" height="1.5" fill="${HAIR}"/>`;
+      const y = CY + 206 + i * 62;
+      b += `<circle cx="${CX + 40}" cy="${y - 7}" r="4" fill="${SIGNAL}"/>`;
+      b += text(CX + 60, y, it, { size: 25, fill: PAPER });
+      if (i < items.length - 1) {
+        b += `<rect x="${CX + 34}" y="${y + 20}" width="${CW - 68}" height="1" fill="${HAIR}"/>`;
+      }
     });
     return b;
   },
   notes() {
-    let b = card(CX, CY, CW, CH);
-    b += label(CX + 40, CY + 66, "# идеи", 20, SIGNAL);
-    b += text(CX + 40, CY + 122, "Купить плёнку для", { size: 30, fill: PAPER });
-    b += text(CX + 40, CY + 160, "съёмки в субботу", { size: 30, fill: PAPER });
-    b += bars(CX + 40, CY + 200, [360, 300, 330, 210]);
-    b += `<rect x="${CX + 40}" y="${CY + 318}" width="${CW - 80}" height="1.5" fill="${HAIR}"/>`;
-    b += chips(CX + 40, CY + 352, ["#дом", "#работа", "#фото"], 15, 10);
+    let b = pill(CX + 34, CY + 38, "# идеи", { size: 17 }).svg;
+    b += `<rect x="${CX + 34}" y="${CY + 100}" width="${CW - 68}" height="224" rx="20" ` +
+      `fill="${RAISE}" stroke="${HAIR}" stroke-width="1.5"/>`;
+    b += text(CX + 58, CY + 154, "Купить плёнку для", { size: 26, fill: PAPER });
+    b += text(CX + 58, CY + 190, "съёмки в субботу", { size: 26, fill: PAPER });
+    const bars = [
+      [CX + 58, CY + 224, 330],
+      [CX + 58, CY + 248, 260],
+      [CX + 58, CY + 272, 300],
+    ];
+    for (const [x, y, w] of bars) {
+      b += `<rect x="${x}" y="${y}" width="${w}" height="7" rx="3.5" fill="${PAPER}" opacity="0.14"/>`;
+    }
+    b += pillRow(CX + 34, CY + 354, ["#дом", "#работа", "#фото"], { size: 16 });
     return b;
   },
   reminders() {
-    let b = card(CX, CY, CW, CH);
-    b += label(CX + 40, CY + 66, "завтра", 20, SIGNAL);
-    b += display(CX + 34, CY + 196, "09:00", 132);
-    b += text(CX + 40, CY + 252, "Позвонить маме", { size: 30, fill: PAPER });
-    b += `<rect x="${CX + 40}" y="${CY + 296}" width="${CW - 80}" height="1.5" fill="${HAIR}"/>`;
-    b += label(CX + 40, CY + 344, "↻ каждый день", 17, FOG);
-    b += label(CX + 40, CY + 390, "+ через 10 минут", 17, MUTE);
+    let b = pill(CX + 34, CY + 38, "завтра", { size: 17 }).svg;
+    b += display(CX + 30, CY + 198, "09:00", 120);
+    b += text(CX + 34, CY + 252, "Позвонить маме", { size: 28, fill: PAPER });
+    b += `<rect x="${CX + 34}" y="${CY + 288}" width="${CW - 68}" height="1" fill="${HAIR}"/>`;
+    b += text(CX + 34, CY + 332, "↻ каждый день", { size: 17, fill: FOG });
+    b += text(CX + 34, CY + 370, "+ через 10 минут", { size: 17, fill: MUTE });
     return b;
   },
   archive() {
-    let b = card(CX, CY, CW, CH);
+    let b = "";
     // сообщение, удалённое собеседником
-    b += `<rect x="${CX + 40}" y="${CY + 48}" width="300" height="118" fill="rgb(255 43 214 / 0.1)" stroke="rgb(255 43 214 / 0.5)" stroke-width="1.5"/>`;
-    b += label(CX + 62, CY + 84, "Аня", 16, SIGNAL);
-    b += text(CX + 62, CY + 124, "Забудь, что я писала", { size: 23, fill: PAPER });
-    b += label(CX + 62, CY + 152, "■ удалено", 14, ERROR);
+    b += `<rect x="${CX + 34}" y="${CY + 38}" width="310" height="116" rx="18" ` +
+      `fill="${ERROR_SOFT}" stroke="${ERROR_LINE}" stroke-width="1.5"/>`;
+    b += text(CX + 54, CY + 72, "Аня", { size: 16, fill: SIGNAL, weight: 700 });
+    b += text(CX + 54, CY + 104, "Забудь, что я писала", { size: 21, fill: PAPER });
+    b += text(CX + 54, CY + 136, "удалено", { size: 14, fill: ERROR, weight: 600 });
     // изменённое сообщение
-    b += `<rect x="${CX + 108}" y="${CY + 196}" width="300" height="152" fill="rgb(178 141 255 / 0.12)" stroke="${HAIR_STRONG}" stroke-width="1.5"/>`;
-    b += label(CX + 130, CY + 232, "Аня", 16, SIGNAL);
-    b += text(CX + 130, CY + 272, "Встречаемся в 19:30", { size: 23, fill: PAPER });
-    b += text(CX + 130, CY + 306, "было: в 18:00", { size: 19, fill: MUTE, extra: 'text-decoration="line-through"' });
-    b += label(CX + 130, CY + 334, "✎ изменено", 14, SIGNAL);
-    b += label(CX + 40, CY + 404, "личные чаты · business", 15, MUTE);
+    b += `<rect x="${CX + 96}" y="${CY + 170}" width="328" height="148" rx="18" ` +
+      `fill="${SIGNAL_SOFT}" stroke="${SIGNAL_LINE}" stroke-width="1.5"/>`;
+    b += text(CX + 116, CY + 206, "Аня", { size: 16, fill: SIGNAL, weight: 700 });
+    b += text(CX + 116, CY + 242, "Встречаемся в 19:30", { size: 21, fill: PAPER });
+    b += text(CX + 116, CY + 271, "было: в 18:00", {
+      size: 16,
+      fill: MUTE,
+      extra: 'text-decoration="line-through"',
+    });
+    b += text(CX + 116, CY + 298, "изменено", { size: 14, fill: SIGNAL, weight: 600 });
+    b += text(CX + 34, CY + 372, "личные чаты · business", { size: 15, fill: MUTE });
     return b;
   },
   digest() {
-    let b = card(CX, CY, CW, CH);
-    b += label(CX + 40, CY + 66, "утро · 07:30", 20, SIGNAL);
-    b += display(CX + 40, CY + 150, "План на день", 50);
+    let b = pill(CX + 34, CY + 38, "утро · 07:30", { size: 17 }).svg;
+    b += display(CX + 34, CY + 136, "План на день", 44);
     const items = [
       ["10:00", "Созвон с клиентом"],
       ["13:30", "Забрать посылку"],
       ["19:00", "Спортзал"],
     ];
     items.forEach(([t, s], i) => {
-      const y = CY + 226 + i * 62;
-      b += bullet(CX + 40, y - 12, 10);
-      b += label(CX + 66, y, t, 18, FOG);
-      b += text(CX + 160, y + 1, s, { size: 25, fill: PAPER });
-      b += `<rect x="${CX + 40}" y="${y + 24}" width="${CW - 80}" height="1.5" fill="${HAIR}"/>`;
+      const y = CY + 210 + i * 62;
+      b += `<circle cx="${CX + 40}" cy="${y - 7}" r="4" fill="${SIGNAL}"/>`;
+      b += text(CX + 58, y, t, { size: 17, fill: FOG, weight: 600 });
+      b += text(CX + 140, y, s, { size: 23, fill: PAPER });
+      if (i < items.length - 1) {
+        b += `<rect x="${CX + 34}" y="${y + 20}" width="${CW - 68}" height="1" fill="${HAIR}"/>`;
+      }
     });
     return b;
   },
   settings() {
-    let b = card(CX, CY, CW, CH);
-    b += label(CX + 40, CY + 66, "профиль", 20, SIGNAL);
-    b += row(CY + 150, "пояс", "Europe/Kyiv");
-    b += row(CY + 230, "сводка", "08:00");
-    b += row(CY + 310, "экспорт", ".md");
-    // переключатель в стиле системы: квадратный, акцентом
-    b += `<rect x="${CX + 40}" y="${CY + 360}" width="64" height="34" fill="none" stroke="${SIGNAL}" stroke-width="1.5"/>`;
-    b += `<rect x="${CX + 74}" y="${CY + 366}" width="24" height="22" fill="${SIGNAL}"/>`;
-    b += label(CX + 124, CY + 384, "присылать план", 16, FOG);
+    let b = pill(CX + 34, CY + 38, "профиль", { size: 17 }).svg;
+    b += row(CY + 122, "пояс", "Europe/Kyiv");
+    b += row(CY + 186, "сводка", "08:00");
+    b += row(CY + 250, "экспорт", ".md");
+    const tx = CX + 34;
+    const ty = CY + 310;
+    b += `<rect x="${tx}" y="${ty}" width="64" height="34" rx="17" fill="${SIGNAL_SOFT}" ` +
+      `stroke="${SIGNAL}" stroke-width="1.5"/>`;
+    b += `<circle cx="${tx + 45}" cy="${ty + 17}" r="11" fill="${SIGNAL}"/>`;
+    b += text(CX + 114, CY + 333, "присылать план", { size: 16, fill: FOG });
     return b;
   },
   app() {
-    let b = card(CX, CY, CW, CH);
-    b += label(CX + 40, CY + 66, "мини-приложение", 20, SIGNAL);
+    let b = pill(CX + 34, CY + 38, "мини-приложение", { size: 17 }).svg;
     const cells = [
-      ["3", "сегодня"],
-      ["09:00", "следующее"],
-      ["24", "заметки"],
+      ["3", "сегодня", 44],
+      ["09:00", "следующее", 28],
+      ["24", "заметки", 44],
     ];
-    const cw = (CW - 80 - 20) / 3;
-    cells.forEach(([n, l], i) => {
-      const x = CX + 40 + i * (cw + 10);
-      b += `<rect x="${x}" y="${CY + 100}" width="${cw}" height="132" fill="${INK_SOFT}" stroke="${HAIR}" stroke-width="1.5"/>`;
-      b += `<rect x="${x}" y="${CY + 100}" width="${cw}" height="3" fill="${SIGNAL}"/>`;
-      b += display(x + 16, CY + 170, n, n.length > 2 ? 32 : 44);
-      b += label(x + 16, CY + 210, l, 12, MUTE);
+    const gap = 12;
+    const cw = (CW - 68 - gap * 2) / 3;
+    cells.forEach(([n, l, fs], i) => {
+      const x = CX + 34 + i * (cw + gap);
+      const y = CY + 100;
+      b += `<rect x="${x.toFixed(1)}" y="${y}" width="${cw.toFixed(1)}" height="138" rx="20" ` +
+        `fill="${RAISE}" stroke="${HAIR}" stroke-width="1.5"/>`;
+      b += `<rect x="${(x + 16).toFixed(1)}" y="${y + 18}" width="24" height="3" rx="1.5" fill="${SIGNAL}"/>`;
+      b += display(x + 16, y + 82, n, fs);
+      b += text(x + 16, y + 120, l, { size: 13, fill: MUTE });
     });
-    b += `<rect x="${CX + 40}" y="${CY + 268}" width="${CW - 80}" height="1.5" fill="${HAIR}"/>`;
-    b += `<rect x="${CX + 40}" y="${CY + 320}" width="${CW - 80}" height="76" fill="${SIGNAL}"/>`;
-    b += label(CX + CW / 2, CY + 366, "открыть  →", 20, INK, "middle");
+    b += `<rect x="${CX + 34}" y="${CY + 270}" width="${CW - 68}" height="1" fill="${HAIR}"/>`;
+    b += `<rect x="${CX + 34}" y="${CY + 310}" width="${CW - 68}" height="66" rx="18" fill="url(#amber)"/>`;
+    b += text(CX + CW / 2, CY + 351, "Открыть →", {
+      size: 22,
+      fill: ON_SIGNAL,
+      weight: 700,
+      anchor: "middle",
+    });
+    return b;
+  },
+  guide() {
+    let b = pill(CX + 34, CY + 38, "чек-лист", { size: 17 }).svg;
+    const items = [
+      ["01", "Деплой и перезапуск"],
+      ["02", "Картинки в @BotFather"],
+      ["03", "Архив: Business"],
+      ["04", "Пароль: /wipe set"],
+      ["05", "Приложение и темы"],
+    ];
+    items.forEach(([n, s], i) => {
+      const y = CY + 128 + i * 62;
+      b += `<circle cx="${CX + 49}" cy="${y - 7}" r="15" fill="${SIGNAL_SOFT}" stroke="${SIGNAL_LINE}" stroke-width="1.5"/>`;
+      b += text(CX + 49, y - 2, n, { size: 13, fill: SIGNAL, weight: 700, anchor: "middle" });
+      b += text(CX + 76, y, s, { size: 21, fill: PAPER });
+      if (i < items.length - 1) {
+        b += `<rect x="${CX + 34}" y="${y + 20}" width="${CW - 68}" height="1" fill="${HAIR}"/>`;
+      }
+    });
     return b;
   },
 };
 
-CARDS.guide = function () {
-  let b = card(CX, CY, CW, CH);
-  b += label(CX + 40, CY + 66, "чек-лист", 20, SIGNAL);
-  const items = [
-    ["01", "Деплой и перезапуск"],
-    ["02", "Картинки в @BotFather"],
-    ["03", "Архив: Business"],
-    ["04", "Пароль: /wipe set"],
-    ["05", "Приложение и темы"],
-  ];
-  items.forEach(([n, s], i) => {
-    const y = CY + 134 + i * 60;
-    b += label(CX + 40, y, n, 17, SIGNAL);
-    b += text(CX + 96, y + 1, s, { size: 26, fill: PAPER });
-    b += `<rect x="${CX + 40}" y="${y + 24}" width="${CW - 80}" height="1.5" fill="${HAIR}"/>`;
-  });
-  return b;
-};
+function titleSize(title) {
+  if (title.length <= 7) return 104;
+  if (title.length <= 9) return 92;
+  if (title.length <= 10) return 84;
+  return 78;
+}
 
 function banner(name) {
   const [num, title, lead, cmds] = BANNERS[name];
   const w = 1280;
   const h = 640;
-  let b = ground(w, h, { glowX: 0.78, glowY: 0.45, glowR: 0.5 });
-  b += frame(w, h, 28);
-  b += index(88, 150, `${num} · ${title}`, 20);
-  const size = title.length > 9 ? 84 : 104;
-  b += display(84, 296, title, size);
-  b += text(88, 362, lead, { size: 30, fill: FOG });
-  b += chips(88, 420, cmds, 18, 14);
-  b += label(88, 566, "tg-assistant", 16, MUTE);
+  let b = ground(w, h, { glowX: 0.82, glowY: 0.14, glowR: 0.52 });
+  b += frame(w, h, 22, 36);
+  b += pill(86, 92, `${num} · ${title}`, { size: 18 }).svg;
+  b += display(84, 306, title, titleSize(title));
+  b += text(88, 376, lead, { size: 28, fill: FOG });
+  b += pillRow(88, 430, cmds, { size: 17 });
+  b += text(88, 566, "tg-assistant", { size: 16, fill: MUTE, weight: 600 });
+  b += card();
   b += CARDS[name]();
   return svg(w, h, b);
 }
@@ -389,10 +385,7 @@ const CYR = "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116";
 const STYLE =
   FACE("Arimo", "arimo-latin.woff2", "400 700", LAT) +
   FACE("Arimo", "arimo-cyrillic.woff2", "400 700", CYR) +
-  FACE("Geist Mono", "geist-mono-latin.woff2", "400 700", LAT) +
-  FACE("Geist Mono", "geist-mono-cyrillic.woff2", "400 700", CYR) +
-  FACE("Space Grotesk", "space-grotesk-latin.woff2", "500 700", LAT) +
-  "html,body{margin:0;background:#0a0a0f}svg{display:block}";
+  "html,body{margin:0;background:#0d1418}svg{display:block}";
 
 async function render(page, markup, w, h, out) {
   await page.setViewportSize({ width: w, height: h });
@@ -400,9 +393,10 @@ async function render(page, markup, w, h, out) {
   // У текста в SVG шрифты грузятся лениво: подгружаем их явно до снимка.
   await page.evaluate(() =>
     Promise.all(
-      ['600 40px "Space Grotesk"', '400 20px "Geist Mono"', '400 20px "Arimo"', '600 20px "Arimo"'].flatMap(
-        (f) => [document.fonts.load(f, "AZ09"), document.fonts.load(f, "АЯая")],
-      ),
+      ['400 20px "Arimo"', '600 20px "Arimo"', '700 20px "Arimo"'].flatMap((f) => [
+        document.fonts.load(f, "AZ09"),
+        document.fonts.load(f, "АЯая"),
+      ]),
     ),
   );
   await page.evaluate(() => document.fonts.ready);
