@@ -11,6 +11,7 @@ from . import (
     notes,
     reminders,
     research,
+    restart,
     topics,
     web,
     wipe,
@@ -31,6 +32,7 @@ def build_router() -> Router:
     router.include_router(reminders.create_router())
     router.include_router(web.create_router())
     router.include_router(extras.create_router())
+    router.include_router(restart.create_router())
     router.include_router(archive.create_router())
     router.include_router(business.create_router())
     router.include_router(topics.create_router())
