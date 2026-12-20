@@ -749,46 +749,239 @@ p {
   color: var(--muted);
 }
 
-/* --- вход, заставка, уведомления ------------------------------------------ */
+/* --- загрузка и вход: неоновая бумажная птица ------------------------------- */
 
-.gate,
-.splash {
-  min-height: 100vh;
+.splash,
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
   display: grid;
   place-items: center;
   padding: 24px;
+  background: #07060f;
+  isolation: isolate;
+}
+
+.splash {
+  overflow: hidden;
+}
+
+.gate {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.splash::before,
+.gate::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, rgb(216 180 254 / 0.65), transparent 60%),
+    radial-gradient(1px 1px at 72% 12%, rgb(192 132 252 / 0.55), transparent 60%),
+    radial-gradient(1.6px 1.6px at 86% 42%, rgb(233 213 255 / 0.5), transparent 60%),
+    radial-gradient(1px 1px at 28% 64%, rgb(168 85 247 / 0.55), transparent 60%),
+    radial-gradient(1.2px 1.2px at 58% 84%, rgb(216 180 254 / 0.45), transparent 60%),
+    radial-gradient(1px 1px at 8% 88%, rgb(192 132 252 / 0.4), transparent 60%),
+    radial-gradient(2px 2px at 94% 76%, rgb(139 92 246 / 0.45), transparent 60%);
+  background-size: 260px 260px, 340px 340px, 300px 300px, 280px 280px, 360px 360px, 240px 240px, 420px 420px;
+  opacity: 0.75;
+  animation: starPan 28s linear infinite alternate;
+}
+
+.splash::after,
+.gate::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 38%;
+  width: 92vmin;
+  height: 92vmin;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(circle, rgb(139 92 246 / 0.3) 0%, rgb(88 28 135 / 0.14) 38%, transparent 70%);
+  animation: auraPulse 5.5s ease-in-out infinite;
+}
+
+.splash-scene {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  animation: fadeUp 0.7s var(--ease) both;
+}
+
+.plane-wrap,
+.gate-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.plane-wrap {
+  width: 240px;
+  height: 184px;
+}
+
+.gate-hero {
+  width: 164px;
+  height: 124px;
+  margin: 0 auto 8px;
+}
+
+.plane-aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(168 85 247 / 0.38), transparent 68%);
+  filter: blur(8px);
+  transform: translate(-50%, -50%);
+  animation: auraPulse 4s ease-in-out infinite;
+}
+
+.plane {
+  position: relative;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 0 16px rgb(168 85 247 / 0.7)) drop-shadow(0 0 46px rgb(124 58 237 / 0.4));
+  animation: planeFloat 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.plane-small {
+  animation-duration: 5.2s;
+}
+
+.plane .wing-top,
+.plane .wing-bottom,
+.plane .wing-keel {
+  stroke: rgb(245 243 255 / 0.25);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.plane .link {
+  fill: none;
+  stroke: rgb(192 132 252 / 0.34);
+  stroke-width: 1;
+  animation: netPulse 4s ease-in-out infinite;
+}
+
+.plane .node {
+  fill: #c084fc;
+  filter: drop-shadow(0 0 5px rgb(192 132 252 / 0.8));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nodePulse 2.8s ease-in-out infinite;
+}
+
+.plane .node:nth-of-type(2n) {
+  animation-delay: -1.3s;
+}
+
+.plane .spark {
+  fill: #f5d0fe;
+  animation: twinkle 2.2s ease-in-out infinite;
+}
+
+.plane .spark:nth-of-type(2n) {
+  animation-delay: -0.8s;
+}
+
+.plane .spark:nth-of-type(3n) {
+  animation-delay: -1.5s;
+}
+
+.splash-word,
+.gate-brand {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #fff;
+  text-shadow: 0 0 22px rgb(168 85 247 / 0.65), 0 0 60px rgb(124 58 237 / 0.35);
+}
+
+.splash-word {
+  margin-top: 4px;
+  font-size: 32px;
+}
+
+.splash-sub {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: #b9a7d9;
+  animation: textPulse 1.8s ease-in-out infinite;
+}
+
+.splash-bar {
+  width: 168px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgb(168 85 247 / 0.18);
+  overflow: hidden;
+}
+
+.splash-bar span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #c084fc, #f5d0fe, transparent);
+  animation: loadSweep 1.5s ease-in-out infinite;
 }
 
 .gate-card {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 400px;
-  padding: 34px 28px 28px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
+  max-width: 420px;
+  padding: 30px 26px 26px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgb(24 16 42 / 0.88), rgb(12 8 24 / 0.92));
+  border: 1px solid rgb(168 85 247 / 0.22);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.55), 0 0 60px -20px rgb(139 92 246 / 0.45);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   text-align: center;
+  animation: cardIn 0.6s var(--ease) both;
 }
 
-.gate-logo img {
-  width: 76px;
-  height: 76px;
-  border-radius: 20px;
-  box-shadow: var(--shadow-soft);
+.gate-card {
+  margin: auto 0;
+}
+
+.gate-brand {
+  margin-bottom: 14px;
+  font-size: 22px;
 }
 
 .gate-card h1 {
-  margin: 16px 0 8px;
-  font-size: 28px;
+  margin: 0 0 8px;
+  font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.01em;
+  color: #fff;
 }
 
 .gate-card > p {
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--muted);
+  color: #b9a7d9;
 }
 
 .gate-login {
@@ -802,13 +995,40 @@ p {
   min-height: 40px;
 }
 
-.gate-open {
+.gate .gate-open {
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #a855f7, #7c3aed);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
   text-decoration: none;
+  box-shadow: 0 12px 30px -14px rgb(168 85 247 / 0.8);
+}
+
+.gate .gate-open:hover {
+  color: #fff;
+  box-shadow: 0 14px 34px -12px rgb(168 85 247 / 0.95);
 }
 
 .gate-or {
-  margin: 6px 0 -8px;
+  margin: 4px 0 -8px;
   font-size: 13px;
+}
+
+.gate .steps li {
+  color: #e9e4f5;
+}
+
+.gate .steps li::before {
+  background: rgb(168 85 247 / 0.14);
+  border-color: rgb(168 85 247 / 0.32);
+  color: #d8b4fe;
+}
+
+.gate code {
+  background: rgb(168 85 247 / 0.16);
+  color: #e9d5ff;
 }
 
 .steps {
@@ -845,26 +1065,114 @@ p {
   color: var(--accent);
 }
 
-.spinner {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 3px solid var(--line);
-  border-top-color: var(--accent);
-  animation: spin 0.8s linear infinite;
+@keyframes starPan {
+  to {
+    transform: translate3d(-28px, 24px, 0) scale(1.04);
+  }
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+@keyframes auraPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.92);
   }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+@keyframes planeFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(1.2deg);
+  }
+}
+
+@keyframes netPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes nodePulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes loadSweep {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(240%);
+  }
+}
+
+@keyframes textPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+@keyframes appIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.app:not([hidden]) {
+  animation: appIn 0.4s ease-out both;
 }
 
 .toast {
   position: fixed;
   left: 50%;
   bottom: calc(20px + env(safe-area-inset-bottom));
-  z-index: 20;
+  z-index: 40;
   max-width: min(440px, calc(100vw - 32px));
   padding: 12px 18px;
   border-radius: 14px;

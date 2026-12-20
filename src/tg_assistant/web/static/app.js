@@ -439,7 +439,7 @@ function showGate(error) {
   $("app").hidden = true;
   $("gate").hidden = false;
   const denied = error && error.status === 403;
-  let title = "Вход через Telegram";
+  let title = "Вход в приложение";
   let text = "Бот пришлёт одноразовую ссылку для этого браузера.";
   if (denied) {
     title = "Доступ закрыт";
