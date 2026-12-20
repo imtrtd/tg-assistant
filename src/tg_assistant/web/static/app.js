@@ -36,6 +36,7 @@ const ICONS = {
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="2"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>',
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
   next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
@@ -53,7 +54,7 @@ let calendarYear = null;
 let calendarMonthIndex = null;
 let calendarSelectedKey = null;
 
-const state = { me: null, bot: null, notes: [], notesTotal: 0, allNotes: 0, query: "", reminders: [], chip: "" };
+const state = { me: null, bot: null, notes: [], notesTotal: 0, allNotes: 0, recentNotes: [], query: "", reminders: [], chip: "", ready: false };
 const seen = { notes: new Set(), reminders: new Set() };
 const $ = (id) => document.getElementById(id);
 
@@ -279,6 +280,85 @@ function calendarGoToday() {
   renderCalendar();
 }
 
+function renderToday() {
+  if (!state.me) return;
+  const remindersBox = $("today-reminders");
+  const notesBox = $("today-notes");
+  const archiveBox = $("today-archive");
+  if (!state.ready) {
+    $("today-empty").hidden = true;
+    remindersBox.replaceChildren(el("div", { class: "skeleton" }));
+    notesBox.replaceChildren(el("div", { class: "skeleton" }));
+    archiveBox.replaceChildren(el("div", { class: "skeleton" }));
+    return;
+  }
+  const today = dayKey(new Date());
+  const todays = state.reminders.filter((r) => dayKey(new Date(r.remind_at)) === today);
+  const notes = state.recentNotes.slice(0, 3);
+  $("today-empty").hidden = Boolean(todays.length || notes.length);
+  if (!todays.length) {
+    remindersBox.replaceChildren(el("p", { class: "hint today-none" }, "На сегодня напоминаний нет"));
+  } else {
+    remindersBox.replaceChildren(
+      ...todays.slice(0, 4).map((reminder) => {
+        const time = formatter({ hour: "2-digit", minute: "2-digit" }).format(
+          new Date(reminder.remind_at),
+        );
+        return el(
+          "button",
+          { class: "today-row", type: "button", onclick: () => selectTab("reminders") },
+          el("span", { class: "time today-row-time" }, time),
+          el("span", { class: "today-row-text" }, reminder.text),
+        );
+      }),
+    );
+  }
+  if (!notes.length) {
+    notesBox.replaceChildren(el("p", { class: "hint today-none" }, "Заметок пока нет"));
+  } else {
+    notesBox.replaceChildren(
+      ...notes.map((note) =>
+        el(
+          "button",
+          { class: "today-row", type: "button", onclick: () => selectTab("notes") },
+          el("span", { class: "today-row-text" }, note.text),
+        ),
+      ),
+    );
+  }
+  const overview = archive.overview;
+  if (!overview) {
+    archiveBox.replaceChildren(
+      el("p", { class: "hint today-none" }, "Проверяем состояние архива…"),
+    );
+    return;
+  }
+  archiveBox.replaceChildren(
+    el(
+      "div",
+      { class: "today-archive-state" },
+      el("span", {
+        class: `status-dot${overview.connected ? " on" : ""}`,
+        "aria-hidden": "true",
+      }),
+      el("b", {}, overview.connected ? "Архив подключён" : "Архив не подключён"),
+    ),
+  );
+  if (overview.connected) {
+    const chats = `${overview.chats} ${plural(overview.chats, "чат", "чата", "чатов")}`;
+    const messages = `${overview.messages} ${plural(overview.messages, "сообщение", "сообщения", "сообщений")}`;
+    archiveBox.append(el("p", { class: "hint today-archive-counts" }, `${chats} · ${messages}`));
+  } else {
+    archiveBox.append(
+      el(
+        "p",
+        { class: "hint today-archive-counts" },
+        "Подключите Telegram Business в разделе «Архив».",
+      ),
+    );
+  }
+}
+
 function renderAvatar() {
   const me = state.me;
   if (!me) return;
@@ -436,6 +516,7 @@ function noteCard(note) {
       try {
         Object.assign(note, await api("PUT", `/api/notes/${note.id}`, { text }));
         view();
+        renderToday();
         toast("Заметка обновлена");
       } catch (error) {
         fail(error);
@@ -461,6 +542,7 @@ function noteCard(note) {
       await api("DELETE", `/api/notes/${note.id}`);
       removeCard(card, () => {
         state.notes = state.notes.filter((item) => item.id !== note.id);
+        state.recentNotes = state.recentNotes.filter((item) => item.id !== note.id);
         state.notesTotal -= 1;
         state.allNotes = Math.max(0, state.allNotes - 1);
         renderNotes();
@@ -498,7 +580,10 @@ async function loadNotes(append) {
     if (query !== state.query) return; // пока ждали ответ, запрос изменился
     state.notes = append ? state.notes.concat(data.items) : data.items;
     state.notesTotal = data.total;
-    if (!query) state.allNotes = data.total;
+    if (!query) {
+      state.allNotes = data.total;
+      if (!append) state.recentNotes = data.items.slice(0, 3);
+    }
     renderNotes();
   } catch (error) {
     fail(error);
@@ -558,6 +643,7 @@ function renderReminders() {
   $("count-reminders").textContent = state.reminders.length || "";
   renderMenu();
   renderCalendar();
+  renderToday();
   if (!state.reminders.length) {
     list.replaceChildren(
       emptyState(ICONS.bell, "Напоминаний нет", "Начните со времени: «завтра в 9 позвонить маме»"),
@@ -607,6 +693,7 @@ function renderStats() {
   renderProfile();
   renderDigest();
   renderMenu();
+  renderToday();
 }
 
 async function loadReminders() {
@@ -662,6 +749,9 @@ function renderMenu() {
     if (active) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
+  const today = dayKey(new Date());
+  const todayCount = state.reminders.filter((r) => dayKey(new Date(r.remind_at)) === today).length;
+  $("menu-count-today").textContent = todayCount ? String(todayCount) : "";
   $("menu-count-notes").textContent = state.allNotes ? String(state.allNotes) : "";
   $("menu-count-reminders").textContent = state.reminders.length ? String(state.reminders.length) : "";
   $("menu-count-archive").textContent = $("count-archive").textContent || "";
@@ -731,6 +821,10 @@ function openSection(section) {
   }
   if (section === "profile") {
     selectTab("profile");
+    return;
+  }
+  if (section === "today") {
+    selectTab("today");
     return;
   }
   if (!$("settings").hidden) toggleSettings(false);
@@ -838,16 +932,19 @@ function bindMenu() {
 }
 
 function selectTab(name) {
-  if (!["notes", "reminders", "archive", "digest", "profile"].includes(name)) name = "notes";
+  if (!["notes", "reminders", "archive", "digest", "profile", "today"].includes(name)) {
+    name = "today";
+  }
   document.querySelector(".tabs").dataset.active = name;
   document.querySelector(".panels").dataset.active = name;
   for (const tab of document.querySelectorAll(".tab")) {
     tab.setAttribute("aria-selected", String(tab.dataset.tab === name));
   }
-  if (name === "archive" && !archive.loaded) loadArchive();
+  if ((name === "archive" || name === "today") && !archive.loaded) loadArchive();
   showBackButton(name === "archive" && isChatOpen());
   renderMenu();
   renderDigest();
+  if (name === "today") renderToday();
   try {
     sessionStorage.setItem("tab", name);
   } catch {
@@ -1081,6 +1178,17 @@ function bindEvents() {
   $("calendar-prev").addEventListener("click", () => setCalendarMonth(-1));
   $("calendar-next").addEventListener("click", () => setCalendarMonth(1));
   $("calendar-goto-today").addEventListener("click", calendarGoToday);
+  for (const [id, tab, input] of [
+    ["today-new-note", "notes", "note-input"],
+    ["today-empty-note", "notes", "note-input"],
+    ["today-new-reminder", "reminders", "reminder-input"],
+    ["today-empty-reminder", "reminders", "reminder-input"],
+  ]) {
+    $(id).addEventListener("click", () => quickAction(tab, input));
+  }
+  $("today-all-reminders").addEventListener("click", () => selectTab("reminders"));
+  $("today-all-notes").addEventListener("click", () => selectTab("notes"));
+  $("today-open-archive").addEventListener("click", () => selectTab("archive"));
   $("settings-btn").addEventListener("click", () => toggleSettings());
   $("settings-cancel").addEventListener("click", () => toggleSettings(false));
   $("settings-form").addEventListener("submit", saveSettings);
@@ -1201,6 +1309,7 @@ async function start() {
   $("calendar-prev").innerHTML = ICONS.prev;
   $("calendar-next").innerHTML = ICONS.next;
   const menuIcons = {
+    today: ICONS.today,
     notes: ICONS.note,
     reminders: ICONS.bell,
     archive: ICONS.archive,
@@ -1243,21 +1352,19 @@ async function start() {
   renderChips();
   $("logout").hidden = inTelegram;
   $("profile-logout").hidden = inTelegram;
-  let savedTab = null;
-  try {
-    savedTab = sessionStorage.getItem("tab");
-  } catch {
-    /* хранилище недоступно */
-  }
   const target = launchTarget();
-  const tab = target ? target.tab : savedTab;
+  const tab = target ? target.tab : "today";
   skeletons($("notes"));
   skeletons($("reminders"));
-  selectTab(["reminders", "archive", "digest", "profile"].includes(tab) ? tab : "notes");
+  selectTab(
+    ["notes", "reminders", "archive", "digest", "profile", "today"].includes(tab) ? tab : "today",
+  );
   $("splash").hidden = true;
   $("app").hidden = false;
   if (target && target.chatId !== null) openChat(target.chatId, "");
   await Promise.all([loadNotes(false), loadReminders()]);
+  state.ready = true;
+  renderStats();
 }
 
 start();

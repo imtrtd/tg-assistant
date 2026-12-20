@@ -81,6 +81,7 @@ function renderOverview() {
   $("notify-deletes").checked = o.notify_deletes;
   $("count-deleted").textContent = o.deleted ? String(o.deleted) : "";
   if (typeof renderDigest === "function") renderDigest();
+  if (typeof renderToday === "function") renderToday();
 }
 
 function renderTabBadge() {

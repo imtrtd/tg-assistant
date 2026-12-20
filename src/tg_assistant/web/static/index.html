@@ -115,31 +115,6 @@
     </form>
   </section>
 
-  <section class="stats" id="stats" aria-label="Сводка">
-    <div class="stat"><b id="stat-today">–</b><span id="stat-today-label">напоминаний сегодня</span></div>
-    <div class="stat"><b id="stat-next">–</b><span id="stat-next-label">следующее</span></div>
-    <div class="stat"><b id="stat-notes">–</b><span id="stat-notes-label">заметок</span></div>
-  </section>
-
-  <section class="card calendar-card" id="calendar" aria-labelledby="calendar-title">
-    <div class="calendar-head">
-      <div>
-        <h2 class="calendar-title" id="calendar-title">Календарь</h2>
-        <p class="calendar-sub muted" id="calendar-month"></p>
-      </div>
-      <div class="calendar-nav">
-        <button class="icon-btn" type="button" id="calendar-prev" aria-label="Предыдущий месяц" title="Предыдущий месяц"></button>
-        <button class="btn plain calendar-today" type="button" id="calendar-goto-today">Сегодня</button>
-        <button class="icon-btn" type="button" id="calendar-next" aria-label="Следующий месяц" title="Следующий месяц"></button>
-      </div>
-    </div>
-    <div class="calendar-weekdays" aria-hidden="true">
-      <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
-    </div>
-    <div class="calendar-grid" id="calendar-grid" role="grid" aria-labelledby="calendar-month"></div>
-    <div class="calendar-day" id="calendar-day" aria-live="polite"></div>
-  </section>
-
   <nav class="tabs" role="tablist" aria-label="Разделы">
     <button class="tab" role="tab" id="tab-notes" data-tab="notes" aria-controls="panel-notes" aria-selected="true">
       Заметки <span class="count" id="count-notes"></span>
@@ -153,7 +128,70 @@
     <span class="tab-thumb" aria-hidden="true"></span>
   </nav>
 
-  <main class="panels" data-active="notes">
+  <main class="panels" data-active="today">
+    <section class="panel" id="panel-today" role="tabpanel" aria-label="Сегодня">
+      <div class="today-actions">
+        <button class="btn primary" type="button" id="today-new-note">Новая заметка</button>
+        <button class="btn ghost" type="button" id="today-new-reminder">Новое напоминание</button>
+      </div>
+      <div id="today-empty" class="card today-empty" hidden>
+        <div>
+          <b>На сегодня дел нет</b>
+          <span>Создайте заметку или напоминание — они появятся здесь.</span>
+        </div>
+        <div class="today-empty-actions">
+          <button class="btn primary" type="button" id="today-empty-note">Новая заметка</button>
+          <button class="btn ghost" type="button" id="today-empty-reminder">Новое напоминание</button>
+        </div>
+      </div>
+      <section class="stats" id="stats" aria-label="Сводка">
+        <div class="stat"><b id="stat-today">–</b><span id="stat-today-label">напоминаний сегодня</span></div>
+        <div class="stat"><b id="stat-next">–</b><span id="stat-next-label">следующее</span></div>
+        <div class="stat"><b id="stat-notes">–</b><span id="stat-notes-label">заметок</span></div>
+      </section>
+      <div class="today-grid" id="today-grid">
+        <article class="card today-card" aria-labelledby="today-reminders-title">
+          <div class="today-card-head">
+            <h2 id="today-reminders-title">Напоминания на сегодня</h2>
+            <button class="link-btn" type="button" id="today-all-reminders">Все</button>
+          </div>
+          <div id="today-reminders" class="today-list"></div>
+        </article>
+        <article class="card today-card" aria-labelledby="today-archive-title">
+          <div class="today-card-head">
+            <h2 id="today-archive-title">Архив чатов</h2>
+          </div>
+          <div class="today-archive" id="today-archive"></div>
+          <button class="btn ghost today-link" type="button" id="today-open-archive">Открыть архив</button>
+        </article>
+        <article class="card today-card" aria-labelledby="today-notes-title">
+          <div class="today-card-head">
+            <h2 id="today-notes-title">Последние заметки</h2>
+            <button class="link-btn" type="button" id="today-all-notes">Все</button>
+          </div>
+          <div id="today-notes" class="today-list"></div>
+        </article>
+      </div>
+      <section class="card calendar-card" id="calendar" aria-labelledby="calendar-title">
+        <div class="calendar-head">
+          <div>
+            <h2 class="calendar-title" id="calendar-title">Календарь</h2>
+            <p class="calendar-sub muted" id="calendar-month"></p>
+          </div>
+          <div class="calendar-nav">
+            <button class="icon-btn" type="button" id="calendar-prev" aria-label="Предыдущий месяц" title="Предыдущий месяц"></button>
+            <button class="btn plain calendar-today" type="button" id="calendar-goto-today">Сегодня</button>
+            <button class="icon-btn" type="button" id="calendar-next" aria-label="Следующий месяц" title="Следующий месяц"></button>
+          </div>
+        </div>
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+        </div>
+        <div class="calendar-grid" id="calendar-grid" role="grid" aria-labelledby="calendar-month"></div>
+        <div class="calendar-day" id="calendar-day" aria-live="polite"></div>
+      </section>
+    </section>
+
     <section class="panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes">
       <h2 class="panel-title">Заметки</h2>
       <form class="composer" id="note-form">
@@ -296,6 +334,11 @@
         </span>
       </button>
       <nav class="menu-list" aria-label="Разделы приложения">
+        <button class="menu-item" type="button" data-section="today">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Сегодня</span>
+          <span class="count" id="menu-count-today"></span>
+        </button>
         <button class="menu-item" type="button" data-section="notes">
           <span class="menu-icon" aria-hidden="true"></span>
           <span class="menu-text">Заметки</span>
