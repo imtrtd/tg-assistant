@@ -402,6 +402,20 @@ async def test_login_widget_rejects_stranger(client):
     assert SESSION_COOKIE not in resp.cookies
 
 
+async def test_avatar_update_and_validation(client, users):
+    auth = tma(ANYA)
+    data = "data:image/png;base64,iVBORw0KGgo="
+    saved = await client.put("/api/me/avatar", json={"avatar": data}, headers=auth)
+    assert saved.status == 200
+    assert (await saved.json())["avatar"] == data
+    assert (await (await client.get("/api/me", headers=auth)).json())["avatar"] == data
+
+    bad = await client.put("/api/me/avatar", json={"avatar": "https://evil"}, headers=auth)
+    assert bad.status == 400
+    removed = await client.put("/api/me/avatar", json={"avatar": None}, headers=auth)
+    assert (await removed.json())["avatar"] is None
+
+
 async def test_login_options(client, settings):
     resp = await client.get("/api/login-options")
     assert resp.status == 200

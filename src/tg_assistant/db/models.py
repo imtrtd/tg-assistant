@@ -55,6 +55,8 @@ class User(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     username: Mapped[str | None] = mapped_column(String(64))
     first_name: Mapped[str] = mapped_column(String(128))
+    # Аватар из личного кабинета: data URL картинки PNG/JPEG/WebP (None — первая буква имени).
+    avatar: Mapped[str | None] = mapped_column(Text)
     timezone: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Утренняя сводка: время «ЧЧ:ММ» в поясе пользователя (None — выключена) и момент следующей.

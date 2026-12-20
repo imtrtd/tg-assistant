@@ -158,12 +158,32 @@ p {
   border-radius: 15px;
   display: grid;
   place-items: center;
+  overflow: hidden;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 22px;
   color: var(--on-accent);
   background: linear-gradient(180deg, #ffb84a, var(--accent));
   box-shadow: 0 8px 20px -8px rgb(245 166 35 / 0.55);
+}
+
+.avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-btn {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.avatar-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -8px rgb(245 166 35 / 0.7);
 }
 
 .topbar-text {
@@ -277,7 +297,8 @@ p {
   transform: translateX(calc(200% + 8px));
 }
 
-.tabs[data-active="digest"] .tab-thumb {
+.tabs[data-active="digest"] .tab-thumb,
+.tabs[data-active="profile"] .tab-thumb {
   opacity: 0;
 }
 
@@ -334,7 +355,8 @@ p {
 .panels[data-active="notes"] #panel-notes,
 .panels[data-active="reminders"] #panel-reminders,
 .panels[data-active="archive"] #panel-archive,
-.panels[data-active="digest"] #panel-digest {
+.panels[data-active="digest"] #panel-digest,
+.panels[data-active="profile"] #panel-profile {
   display: block;
 }
 
@@ -1370,6 +1392,282 @@ body.menu-open {
   overflow: hidden;
 }
 
+/* --- календарь ------------------------------------------------------------- */
+
+.calendar-card {
+  max-width: 560px;
+  margin-bottom: 16px;
+  padding: 16px 14px 14px;
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 12px;
+}
+
+.calendar-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.calendar-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.calendar-nav .icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.calendar-today {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0 2px 6px;
+}
+
+.calendar-weekdays span {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cal-blank {
+  aspect-ratio: 1;
+}
+
+.cal-day {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.cal-day:hover {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+.cal-day.today {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cal-day.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.cal-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.calendar-day {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--line);
+}
+
+.cal-day-title {
+  margin: 0 0 2px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cal-empty {
+  margin: 0;
+}
+
+.cal-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font-size: 14px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.cal-item:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.cal-item-time {
+  flex: none;
+  min-width: 52px;
+  padding: 5px 0;
+  font-size: 13px;
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.cal-item-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* --- личный кабинет -------------------------------------------------------- */
+
+.profile-card {
+  max-width: 560px;
+  display: grid;
+  gap: 18px;
+  padding: 20px 18px;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-avatar {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 26px;
+  font-size: 34px;
+}
+
+.profile-info {
+  min-width: 0;
+}
+
+.profile-info h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.profile-info p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.profile-rows {
+  border-top: 1px solid var(--line);
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-actions .btn {
+  min-height: 40px;
+}
+
+.menu-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.menu-profile:hover {
+  border-color: var(--line-strong);
+}
+
+.menu-profile[aria-current="page"],
+.menu-profile.active {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.menu-profile-text {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.menu-profile-text b {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-profile-text span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.menu-profile[aria-current="page"] .menu-profile-text span,
+.menu-profile.active .menu-profile-text span {
+  color: var(--accent);
+}
+
+#menu-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  font-size: 18px;
+}
+
 /* --- статистика ----------------------------------------------------------- */
 
 .stats {
@@ -1585,15 +1883,15 @@ body.menu-open {
     max-width: 540px;
   }
 
-  .panels:not([data-active="archive"]):not([data-active="digest"]) {
+  .panels:not([data-active="archive"]):not([data-active="digest"]):not([data-active="profile"]) {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 32px;
     align-items: start;
   }
 
-  .panels:not([data-active="archive"]):not([data-active="digest"]) #panel-notes,
-  .panels:not([data-active="archive"]):not([data-active="digest"]) #panel-reminders {
+  .panels:not([data-active="archive"]):not([data-active="digest"]):not([data-active="profile"]) #panel-notes,
+  .panels:not([data-active="archive"]):not([data-active="digest"]):not([data-active="profile"]) #panel-reminders {
     display: block !important;
   }
 

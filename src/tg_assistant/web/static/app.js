@@ -36,6 +36,8 @@ const ICONS = {
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="2"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>',
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -46,6 +48,10 @@ const ICONS = {
 };
 
 const CHIPS = ["через час", "сегодня в 18:00", "завтра в 9", "каждый день 8:00", "по будням 9:30"];
+
+let calendarYear = null;
+let calendarMonthIndex = null;
+let calendarSelectedKey = null;
 
 const state = { me: null, bot: null, notes: [], notesTotal: 0, allNotes: 0, query: "", reminders: [], chip: "" };
 const seen = { notes: new Set(), reminders: new Set() };
@@ -126,6 +132,219 @@ function formatter(options) {
 }
 
 const dayKey = (date) => formatter({ year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+
+/* --- календарь, аватар и личный кабинет ----------------------------------- */
+
+const pad2 = (value) => String(value).padStart(2, "0");
+
+function calendarParts(date) {
+  const parts = formatter({ year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const part = (type) => (parts.find((item) => item.type === type) || {}).value || "";
+  const year = part("year");
+  const month = part("month");
+  const day = part("day");
+  return { year: Number(year), month: Number(month), day: Number(day), key: `${year}-${month}-${day}` };
+}
+
+function calendarLabel(year, month, day, options) {
+  return new Intl.DateTimeFormat("ru", { timeZone: "UTC", ...options }).format(
+    new Date(Date.UTC(year, month - 1, day)),
+  );
+}
+
+function renderCalendarDay(byDay, today) {
+  const box = $("calendar-day");
+  if (!calendarSelectedKey) {
+    box.replaceChildren();
+    return;
+  }
+  const [year, month, day] = calendarSelectedKey.split("-").map(Number);
+  const shortDate = calendarLabel(year, month, day, { day: "numeric", month: "long" });
+  const longDate = calendarLabel(year, month, day, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const title = calendarSelectedKey === today.key ? `Сегодня, ${shortDate}` : longDate;
+  const items = byDay.get(calendarSelectedKey) || [];
+  const nodes = [el("h3", { class: "cal-day-title" }, title.charAt(0).toUpperCase() + title.slice(1))];
+  if (!items.length) {
+    nodes.push(el("p", { class: "hint cal-empty" }, "На этот день напоминаний нет"));
+  }
+  for (const reminder of items) {
+    const time = formatter({ hour: "2-digit", minute: "2-digit" }).format(
+      new Date(reminder.remind_at),
+    );
+    nodes.push(
+      el(
+        "button",
+        { class: "cal-item", type: "button", onclick: () => selectTab("reminders") },
+        el("span", { class: "time cal-item-time" }, time),
+        el("span", { class: "cal-item-text" }, reminder.text),
+      ),
+    );
+  }
+  box.replaceChildren(...nodes);
+}
+
+function renderCalendar() {
+  if (!state.me) return;
+  const today = calendarParts(new Date());
+  if (calendarYear === null || calendarMonthIndex === null) {
+    calendarYear = today.year;
+    calendarMonthIndex = today.month - 1;
+    calendarSelectedKey = today.key;
+  }
+  const monthName = calendarLabel(calendarYear, calendarMonthIndex + 1, 1, {
+    month: "long",
+    year: "numeric",
+  });
+  $("calendar-month").textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+  const byDay = new Map();
+  for (const reminder of state.reminders) {
+    const key = calendarParts(new Date(reminder.remind_at)).key;
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(reminder);
+  }
+  const firstWeekday = (new Date(Date.UTC(calendarYear, calendarMonthIndex, 1)).getUTCDay() + 6) % 7;
+  const daysInMonth = new Date(Date.UTC(calendarYear, calendarMonthIndex + 1, 0)).getUTCDate();
+  const cells = [];
+  for (let i = 0; i < firstWeekday; i += 1) {
+    cells.push(el("span", { class: "cal-blank", "aria-hidden": "true" }));
+  }
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const key = `${calendarYear}-${pad2(calendarMonthIndex + 1)}-${pad2(day)}`;
+    const items = byDay.get(key) || [];
+    const classes = ["cal-day"];
+    if (key === today.key) classes.push("today");
+    if (key === calendarSelectedKey) classes.push("selected");
+    if (items.length) classes.push("has-reminders");
+    const dateLabel = calendarLabel(calendarYear, calendarMonthIndex + 1, day, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+    const label = items.length
+      ? `${dateLabel}, ${items.length} ${plural(items.length, "напоминание", "напоминания", "напоминаний")}`
+      : dateLabel;
+    const button = el(
+      "button",
+      {
+        class: classes.join(" "),
+        type: "button",
+        role: "gridcell",
+        "aria-selected": String(key === calendarSelectedKey),
+        "aria-label": label,
+      },
+      el("span", { class: "cal-num" }, String(day)),
+    );
+    if (items.length) button.append(el("span", { class: "cal-dot", "aria-hidden": "true" }));
+    button.addEventListener("click", () => {
+      calendarSelectedKey = key;
+      renderCalendar();
+    });
+    cells.push(button);
+  }
+  $("calendar-grid").replaceChildren(...cells);
+  renderCalendarDay(byDay, today);
+}
+
+function setCalendarMonth(delta) {
+  const today = calendarParts(new Date());
+  if (calendarYear === null || calendarMonthIndex === null) {
+    calendarYear = today.year;
+    calendarMonthIndex = today.month - 1;
+  }
+  calendarMonthIndex += delta;
+  while (calendarMonthIndex < 0) {
+    calendarMonthIndex += 12;
+    calendarYear -= 1;
+  }
+  while (calendarMonthIndex > 11) {
+    calendarMonthIndex -= 12;
+    calendarYear += 1;
+  }
+  const isCurrent = calendarYear === today.year && calendarMonthIndex === today.month - 1;
+  calendarSelectedKey = isCurrent
+    ? today.key
+    : `${calendarYear}-${pad2(calendarMonthIndex + 1)}-01`;
+  renderCalendar();
+}
+
+function calendarGoToday() {
+  const today = calendarParts(new Date());
+  calendarYear = today.year;
+  calendarMonthIndex = today.month - 1;
+  calendarSelectedKey = today.key;
+  renderCalendar();
+}
+
+function renderAvatar() {
+  const me = state.me;
+  if (!me) return;
+  for (const id of ["avatar", "profile-avatar", "menu-avatar"]) {
+    const node = $(id);
+    if (!node) continue;
+    node.replaceChildren();
+    if (me.avatar) {
+      node.append(el("img", { src: me.avatar, alt: "", width: "256", height: "256" }));
+    } else {
+      node.textContent = (me.first_name || "?").trim().charAt(0).toUpperCase() || "?";
+    }
+  }
+  $("avatar-remove").hidden = !me.avatar;
+  $("avatar-pick").textContent = me.avatar ? "Изменить аватар" : "Добавить аватар";
+}
+
+function renderProfile() {
+  const me = state.me;
+  if (!me) return;
+  $("profile-name").textContent = me.first_name || "Ассистент";
+  $("profile-username").textContent = me.username ? `@${me.username}` : "Telegram";
+  $("profile-id").textContent = `id ${me.id}`;
+  $("profile-timezone").textContent = me.timezone;
+  $("profile-digest").textContent = me.digest_time || "выключена";
+  $("profile-notes").textContent = String(state.allNotes);
+  $("profile-reminders").textContent = String(state.reminders.length);
+  $("menu-name").textContent = me.first_name || "Ассистент";
+  renderAvatar();
+}
+
+function imageToAvatar(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Не удалось прочитать файл"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Не удалось открыть картинку"));
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext("2d");
+        const scale = Math.max(size / img.width, size / img.height);
+        const width = img.width * scale;
+        const height = img.height * scale;
+        context.drawImage(img, (size - width) / 2, (size - height) / 2, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.86));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveAvatar(avatar) {
+  try {
+    state.me = await api("PUT", "/api/me/avatar", { avatar });
+    renderHeader();
+    renderProfile();
+    toast(avatar ? "Аватар обновлён" : "Аватар удалён");
+  } catch (error) {
+    fail(error);
+  }
+}
 
 /* Текст заметки: #теги — кнопки поиска, ссылки — ссылки. Только textContent, без innerHTML. */
 function richText(text) {
@@ -338,6 +557,7 @@ function renderReminders() {
   const list = $("reminders");
   $("count-reminders").textContent = state.reminders.length || "";
   renderMenu();
+  renderCalendar();
   if (!state.reminders.length) {
     list.replaceChildren(
       emptyState(ICONS.bell, "Напоминаний нет", "Начните со времени: «завтра в 9 позвонить маме»"),
@@ -384,6 +604,7 @@ function renderStats() {
     $("stat-next").textContent = time;
     $("stat-next-label").textContent = label === "Сегодня" ? "следующее, сегодня" : `следующее, ${label.toLowerCase()}`;
   }
+  renderProfile();
   renderDigest();
   renderMenu();
 }
@@ -435,7 +656,7 @@ function currentSection() {
 function renderMenu() {
   if (!state.me) return;
   const section = currentSection();
-  for (const item of document.querySelectorAll(".menu-item")) {
+  for (const item of document.querySelectorAll(".menu-item, .menu-profile")) {
     const active = item.dataset.section === section;
     item.classList.toggle("active", active);
     if (active) item.setAttribute("aria-current", "page");
@@ -508,6 +729,10 @@ function openSection(section) {
     toggleSettings(true);
     return;
   }
+  if (section === "profile") {
+    selectTab("profile");
+    return;
+  }
   if (!$("settings").hidden) toggleSettings(false);
   if (section === "digest") {
     selectTab("digest");
@@ -535,6 +760,7 @@ function bindMenu() {
   for (const item of document.querySelectorAll(".menu-item")) {
     item.addEventListener("click", () => openSection(item.dataset.section));
   }
+  $("menu-profile").addEventListener("click", () => openSection("profile"));
   $("menu-new-note").addEventListener("click", () => quickAction("notes", "note-input"));
   $("menu-new-reminder").addEventListener("click", () => quickAction("reminders", "reminder-input"));
   $("digest-settings-btn").addEventListener("click", () => {
@@ -612,7 +838,7 @@ function bindMenu() {
 }
 
 function selectTab(name) {
-  if (!["notes", "reminders", "archive", "digest"].includes(name)) name = "notes";
+  if (!["notes", "reminders", "archive", "digest", "profile"].includes(name)) name = "notes";
   document.querySelector(".tabs").dataset.active = name;
   document.querySelector(".panels").dataset.active = name;
   for (const tab of document.querySelectorAll(".tab")) {
@@ -707,14 +933,16 @@ function loginWidgetError() {
 
 function renderHeader() {
   const { first_name: name, timezone } = state.me;
-  $("avatar").textContent = (name || "?").trim().charAt(0).toUpperCase();
   $("greeting").textContent = `Привет, ${name}`;
   const today = formatter({ weekday: "long", day: "numeric", month: "long" }).format(new Date());
   $("today").textContent = today.charAt(0).toUpperCase() + today.slice(1);
   const digest = state.me.digest_time ? `сводка в ${state.me.digest_time}` : "сводка выключена";
   $("footer").textContent = `Часовой пояс: ${timezone} · ${digest}`;
+  renderAvatar();
+  renderProfile();
   renderDigest();
   renderMenu();
+  renderCalendar();
 }
 
 const COMMON_ZONES = [
@@ -810,6 +1038,11 @@ async function saveSettings(event) {
   $("settings-save").disabled = true;
   try {
     const tzChanged = body.timezone !== state.me.timezone;
+    if (tzChanged) {
+      calendarYear = null;
+      calendarMonthIndex = null;
+      calendarSelectedKey = null;
+    }
     state.me = await api("PUT", "/api/settings", body);
     renderHeader();
     toggleSettings(false);
@@ -826,6 +1059,28 @@ function bindEvents() {
   bindArchive();
   bindMenu();
   $("tz-list").replaceChildren(...COMMON_ZONES.map((zone) => el("option", { value: zone })));
+  $("avatar").addEventListener("click", () => openSection("profile"));
+  $("profile-settings").addEventListener("click", () => toggleSettings(true));
+  $("profile-logout").addEventListener("click", () => $("logout").click());
+  $("avatar-pick").addEventListener("click", () => $("avatar-input").click());
+  $("avatar-input").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast("Выберите картинку", true);
+      return;
+    }
+    try {
+      await saveAvatar(await imageToAvatar(file));
+    } catch (error) {
+      toast(error.message, true);
+    }
+  });
+  $("avatar-remove").addEventListener("click", () => saveAvatar(null));
+  $("calendar-prev").addEventListener("click", () => setCalendarMonth(-1));
+  $("calendar-next").addEventListener("click", () => setCalendarMonth(1));
+  $("calendar-goto-today").addEventListener("click", calendarGoToday);
   $("settings-btn").addEventListener("click", () => toggleSettings());
   $("settings-cancel").addEventListener("click", () => toggleSettings(false));
   $("settings-form").addEventListener("submit", saveSettings);
@@ -943,6 +1198,8 @@ async function start() {
   $("settings-btn").innerHTML = ICONS.gear;
   $("menu-btn").innerHTML = ICONS.menu;
   $("menu-close").innerHTML = ICONS.close;
+  $("calendar-prev").innerHTML = ICONS.prev;
+  $("calendar-next").innerHTML = ICONS.next;
   const menuIcons = {
     notes: ICONS.note,
     reminders: ICONS.bell,
@@ -985,6 +1242,7 @@ async function start() {
   renderHeader();
   renderChips();
   $("logout").hidden = inTelegram;
+  $("profile-logout").hidden = inTelegram;
   let savedTab = null;
   try {
     savedTab = sessionStorage.getItem("tab");
@@ -995,7 +1253,7 @@ async function start() {
   const tab = target ? target.tab : savedTab;
   skeletons($("notes"));
   skeletons($("reminders"));
-  selectTab(["reminders", "archive", "digest"].includes(tab) ? tab : "notes");
+  selectTab(["reminders", "archive", "digest", "profile"].includes(tab) ? tab : "notes");
   $("splash").hidden = true;
   $("app").hidden = false;
   if (target && target.chatId !== null) openChat(target.chatId, "");

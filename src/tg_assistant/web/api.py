@@ -20,6 +20,8 @@ MAX_TEXT = 4000
 PAGE_SIZE = 20
 SEARCH_LIMIT = 50
 REMINDERS_LIMIT = 100
+MAX_AVATAR = 160_000
+AVATAR_PREFIXES = ("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,")
 
 
 def _error(status: int, message: str) -> web.Response:
@@ -85,6 +87,8 @@ def _me(user: User, settings: Settings) -> dict:
     return {
         "id": user.id,
         "first_name": user.first_name,
+        "username": user.username,
+        "avatar": user.avatar,
         "timezone": user.timezone,
         "local_time": f"{now:%H:%M}",
         "digest_time": user.digest_time,
@@ -187,6 +191,21 @@ async def update_settings(request: web.Request) -> web.Response:
         else:
             return _error(400, "Время сводки в формате ЧЧ:ММ, например 08:00")
     set_digest(user, digest_time)
+    await request[DB].commit()
+    return web.json_response(_me(user, request.app[SETTINGS]))
+
+
+async def update_avatar(request: web.Request) -> web.Response:
+    """Аватар личного кабинета: data URL PNG, JPEG или WebP; null — убрать."""
+    data = await _body(request)
+    value = data.get("avatar")
+    user = request[USER]
+    if value is None or value == "":
+        user.avatar = None
+    elif isinstance(value, str) and value.startswith(AVATAR_PREFIXES) and len(value) <= MAX_AVATAR:
+        user.avatar = value
+    else:
+        return _error(400, "Аватар — картинка PNG, JPEG или WebP до 120 КБ")
     await request[DB].commit()
     return web.json_response(_me(user, request.app[SETTINGS]))
 
@@ -295,6 +314,7 @@ def setup_routes(app: web.Application) -> None:
     r.add_post("/api/logout", logout)
     r.add_get("/api/login-options", login_options)
     r.add_get("/api/me", me)
+    r.add_put("/api/me/avatar", update_avatar)
     r.add_put("/api/settings", update_settings)
     r.add_get("/api/admin/bot", get_bot_profile)
     r.add_put("/api/admin/bot", update_bot_profile)

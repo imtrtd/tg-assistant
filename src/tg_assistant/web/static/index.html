@@ -17,7 +17,7 @@
 <div id="app" class="app" hidden>
   <header class="topbar">
     <button id="menu-btn" class="icon-btn" type="button" aria-label="Меню разделов" title="Меню" aria-expanded="false" aria-controls="menu"></button>
-    <div class="avatar" id="avatar" aria-hidden="true"></div>
+    <button id="avatar" class="avatar avatar-btn" type="button" aria-label="Личный кабинет" title="Личный кабинет"></button>
     <div class="topbar-text">
       <h1 id="greeting">Ассистент</h1>
       <p id="today" class="muted"></p>
@@ -121,6 +121,25 @@
     <div class="stat"><b id="stat-notes">–</b><span id="stat-notes-label">заметок</span></div>
   </section>
 
+  <section class="card calendar-card" id="calendar" aria-labelledby="calendar-title">
+    <div class="calendar-head">
+      <div>
+        <h2 class="calendar-title" id="calendar-title">Календарь</h2>
+        <p class="calendar-sub muted" id="calendar-month"></p>
+      </div>
+      <div class="calendar-nav">
+        <button class="icon-btn" type="button" id="calendar-prev" aria-label="Предыдущий месяц" title="Предыдущий месяц"></button>
+        <button class="btn plain calendar-today" type="button" id="calendar-goto-today">Сегодня</button>
+        <button class="icon-btn" type="button" id="calendar-next" aria-label="Следующий месяц" title="Следующий месяц"></button>
+      </div>
+    </div>
+    <div class="calendar-weekdays" aria-hidden="true">
+      <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+    </div>
+    <div class="calendar-grid" id="calendar-grid" role="grid" aria-labelledby="calendar-month"></div>
+    <div class="calendar-day" id="calendar-day" aria-live="polite"></div>
+  </section>
+
   <nav class="tabs" role="tablist" aria-label="Разделы">
     <button class="tab" role="tab" id="tab-notes" data-tab="notes" aria-controls="panel-notes" aria-selected="true">
       Заметки <span class="count" id="count-notes"></span>
@@ -168,6 +187,35 @@
         <div class="digest-row"><span>Архив чатов</span><b id="digest-archive">–</b></div>
         <p class="hint" id="digest-hint"></p>
         <button class="btn ghost" type="button" id="digest-settings-btn">Настроить сводку</button>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-profile" role="tabpanel" aria-label="Личный кабинет">
+      <h2 class="panel-title">Личный кабинет</h2>
+      <div class="card profile-card">
+        <div class="profile-head">
+          <div class="avatar profile-avatar" id="profile-avatar" aria-hidden="true"></div>
+          <div class="profile-info">
+            <h3 id="profile-name">Ассистент</h3>
+            <p id="profile-username"></p>
+            <p id="profile-id"></p>
+          </div>
+        </div>
+        <div class="profile-actions">
+          <input id="avatar-input" type="file" accept="image/png,image/jpeg,image/webp,image/*" hidden>
+          <button class="btn ghost" type="button" id="avatar-pick">Добавить аватар</button>
+          <button class="btn plain" type="button" id="avatar-remove" hidden>Удалить аватар</button>
+        </div>
+        <div class="digest-rows profile-rows">
+          <div class="digest-row"><span>Часовой пояс</span><b id="profile-timezone">–</b></div>
+          <div class="digest-row"><span>Утренняя сводка</span><b id="profile-digest">–</b></div>
+          <div class="digest-row"><span>Заметок</span><b id="profile-notes">–</b></div>
+          <div class="digest-row"><span>Напоминаний</span><b id="profile-reminders">–</b></div>
+        </div>
+        <div class="profile-actions">
+          <button class="btn ghost" type="button" id="profile-settings">Настройки</button>
+          <button class="btn plain" type="button" id="profile-logout">Выйти</button>
+        </div>
       </div>
     </section>
 
@@ -240,6 +288,13 @@
         <h2 id="menu-title">Разделы</h2>
         <button id="menu-close" class="icon-btn" type="button" aria-label="Закрыть меню" title="Закрыть"></button>
       </div>
+      <button class="menu-profile" type="button" data-section="profile" id="menu-profile">
+        <span class="avatar small menu-avatar" id="menu-avatar" aria-hidden="true"></span>
+        <span class="menu-profile-text">
+          <b id="menu-name">Ассистент</b>
+          <span>Личный кабинет</span>
+        </span>
+      </button>
       <nav class="menu-list" aria-label="Разделы приложения">
         <button class="menu-item" type="button" data-section="notes">
           <span class="menu-icon" aria-hidden="true"></span>

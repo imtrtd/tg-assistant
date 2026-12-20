@@ -23,7 +23,7 @@ from .keys import BOT, DB, LOGIN_TOKENS, SESSION_FACTORY, SETTINGS, SIGNER, USER
 logger = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).parent / "static"
-MAX_BODY = 64 * 1024
+MAX_BODY = 256 * 1024
 
 CSP = (
     "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; "
