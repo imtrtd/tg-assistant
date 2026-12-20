@@ -302,7 +302,8 @@ p {
   opacity: 0;
 }
 
-.tabs[data-active="today"] {
+.tabs[data-active="today"],
+.tabs[data-active="search"] {
   display: none;
 }
 
@@ -361,7 +362,8 @@ p {
 .panels[data-active="archive"] #panel-archive,
 .panels[data-active="digest"] #panel-digest,
 .panels[data-active="profile"] #panel-profile,
-.panels[data-active="today"] #panel-today {
+.panels[data-active="today"] #panel-today,
+.panels[data-active="search"] #panel-search {
   display: block;
 }
 
@@ -2419,6 +2421,105 @@ body.menu-open {
   width: 100%;
   margin-top: 12px;
   min-height: 40px;
+}
+
+/* --- общий поиск ----------------------------------------------------------- */
+
+#panel-search {
+  max-width: 680px;
+}
+
+.search-global {
+  margin-top: 0;
+}
+
+.search-results {
+  display: grid;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.search-group {
+  display: grid;
+  gap: 8px;
+}
+
+.search-group-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.search-list {
+  display: grid;
+  gap: 8px;
+}
+
+.search-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font-size: 14.5px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.search-item:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.search-item-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.search-item-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.search-item-body {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.search-item-kind {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.search-item-text {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.search-mark {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 4px;
+  padding: 0 2px;
+  font-weight: 600;
+}
+
+.card.search-focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 @media (min-width: 900px) {

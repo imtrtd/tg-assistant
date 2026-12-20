@@ -192,6 +192,15 @@
       </section>
     </section>
 
+    <section class="panel" id="panel-search" role="tabpanel" aria-label="Поиск">
+      <h2 class="panel-title">Поиск</h2>
+      <label class="search search-global">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="global-search" type="search" placeholder="Заметки, напоминания, архив…" autocomplete="off" aria-label="Поиск по всему">
+      </label>
+      <div id="global-search-results" class="search-results" aria-live="polite"></div>
+    </section>
+
     <section class="panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes">
       <h2 class="panel-title">Заметки</h2>
       <form class="composer" id="note-form">
@@ -338,6 +347,10 @@
           <span class="menu-icon" aria-hidden="true"></span>
           <span class="menu-text">Сегодня</span>
           <span class="count" id="menu-count-today"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="search">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Поиск</span>
         </button>
         <button class="menu-item" type="button" data-section="notes">
           <span class="menu-icon" aria-hidden="true"></span>

@@ -53,6 +53,11 @@ const CHIPS = ["через час", "сегодня в 18:00", "завтра в 
 let calendarYear = null;
 let calendarMonthIndex = null;
 let calendarSelectedKey = null;
+let searchSeq = 0;
+let searchNotes = [];
+let searchNotesQuery = "";
+let searchNotesLoading = false;
+let globalSearchTimer;
 
 const state = { me: null, bot: null, notes: [], notesTotal: 0, allNotes: 0, recentNotes: [], query: "", reminders: [], chip: "", ready: false };
 const seen = { notes: new Set(), reminders: new Set() };
@@ -359,6 +364,272 @@ function renderToday() {
   }
 }
 
+function matchWords(query) {
+  return query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function matchesAll(text, words) {
+  const haystack = String(text || "").toLocaleLowerCase();
+  return words.length > 0 && words.every((word) => haystack.includes(word));
+}
+
+function highlightMatches(text, words) {
+  const source = String(text || "");
+  if (!words.length) return [source];
+  const lower = source.toLocaleLowerCase();
+  const nodes = [];
+  let pos = 0;
+  while (pos < source.length) {
+    let next = -1;
+    let found = "";
+    for (const word of words) {
+      const index = lower.indexOf(word, pos);
+      if (index !== -1 && (next === -1 || index < next)) {
+        next = index;
+        found = word;
+      }
+    }
+    if (next === -1) {
+      nodes.push(source.slice(pos));
+      break;
+    }
+    if (next > pos) nodes.push(source.slice(pos, next));
+    const end = next + found.length;
+    nodes.push(el("mark", { class: "search-mark" }, source.slice(next, end)));
+    pos = end;
+  }
+  return nodes;
+}
+
+function searchItem(icon, kind, nodes, onClick) {
+  return el(
+    "button",
+    { class: "search-item", type: "button", onclick: onClick },
+    el("span", { class: "search-item-icon", "aria-hidden": "true", html: icon }),
+    el(
+      "span",
+      { class: "search-item-body" },
+      el("span", { class: "search-item-kind" }, kind),
+      el("span", { class: "search-item-text" }, ...nodes),
+    ),
+  );
+}
+
+function searchGroup(title, items) {
+  if (!items.length) return null;
+  return el(
+    "section",
+    { class: "search-group" },
+    el("h2", { class: "search-group-title" }, title),
+    el("div", { class: "search-list" }, ...items),
+  );
+}
+
+function archiveMatches(words) {
+  const found = new Map();
+  for (const chat of archive.chats || []) {
+    if (!matchesAll(chat.title, words)) continue;
+    found.set(chat.chat_id, { chat, snippet: null });
+  }
+  for (const message of archive.deleted || []) {
+    if (!message.text || !matchesAll(message.text, words)) continue;
+    const existing = found.get(message.chat_id);
+    if (existing) {
+      const titleMatches = existing.chat && matchesAll(existing.chat.title, words);
+      if (!existing.snippet && !titleMatches) existing.snippet = message;
+      continue;
+    }
+    found.set(message.chat_id, {
+      chat: (archive.chats || []).find((chat) => chat.chat_id === message.chat_id) || null,
+      title: message.chat_title,
+      snippet: message,
+    });
+  }
+  return [...found.values()].slice(0, 8);
+}
+
+function openNoteResult(note) {
+  return (async () => {
+    selectTab("notes");
+    if (state.query) {
+      $("search").value = "";
+      state.query = "";
+      await loadNotes(false);
+    }
+    if (!state.notes.some((item) => item.id === note.id)) {
+      state.notes = [note, ...state.notes];
+      renderNotes();
+    }
+    const card = $(`note-${note.id}`);
+    if (!card) return;
+    card.scrollIntoView({ block: "center" });
+    card.classList.add("search-focus");
+    setTimeout(() => card.classList.remove("search-focus"), 1800);
+  })();
+}
+
+function openReminderResult(reminder) {
+  selectTab("reminders");
+  const card = $(`reminder-${reminder.id}`);
+  if (!card) return;
+  card.scrollIntoView({ block: "center" });
+  card.classList.add("search-focus");
+  setTimeout(() => card.classList.remove("search-focus"), 1800);
+}
+
+function openChatResult(chatId, title, focusId) {
+  selectTab("archive");
+  openChat(chatId, title, focusId);
+}
+
+function renderGlobalSearch() {
+  if (!state.me) return;
+  const box = $("global-search-results");
+  if (!state.ready) {
+    box.replaceChildren(el("div", { class: "skeleton" }), el("div", { class: "skeleton" }));
+    return;
+  }
+  const query = $("global-search").value.trim();
+  if (!query) {
+    const recent = [];
+    for (const note of state.recentNotes.slice(0, 3)) {
+      recent.push(
+        searchItem(ICONS.note, "Заметка", [note.text], () => openNoteResult(note)),
+      );
+    }
+    for (const reminder of state.reminders.slice(0, 3)) {
+      const time = formatter({ hour: "2-digit", minute: "2-digit" }).format(
+        new Date(reminder.remind_at),
+      );
+      recent.push(
+        searchItem(
+          ICONS.bell,
+          "Напоминание",
+          [`${time} · ${reminder.text}`],
+          () => openReminderResult(reminder),
+        ),
+      );
+    }
+    if (archive.loaded) {
+      for (const chat of archive.chats.slice(0, 3)) {
+        recent.push(
+          searchItem(ICONS.archive, "Чат", [chat.title], () =>
+            openChatResult(chat.chat_id, chat.title),
+          ),
+        );
+      }
+    }
+    const group = searchGroup("Недавние находки", recent);
+    box.replaceChildren(
+      group ||
+        emptyState(
+          ICONS.search,
+          "Начните искать",
+          "Напишите слово — найду в заметках, напоминаниях и архиве",
+        ),
+    );
+    return;
+  }
+  const words = matchWords(query);
+  const nodes = [];
+  if (searchNotesQuery === query) {
+    nodes.push(
+      searchGroup(
+        "Заметки",
+        searchNotes.slice(0, 8).map((note) =>
+          searchItem(ICONS.note, "Заметка", highlightMatches(note.text, words), () =>
+            openNoteResult(note),
+          ),
+        ),
+      ),
+    );
+  } else {
+    nodes.push(
+      searchGroup("Заметки", [el("div", { class: "skeleton" })]),
+    );
+  }
+  nodes.push(
+    searchGroup(
+      "Напоминания",
+      state.reminders
+        .filter((reminder) => matchesAll(reminder.text, words))
+        .slice(0, 8)
+        .map((reminder) => {
+          const time = formatter({ hour: "2-digit", minute: "2-digit" }).format(
+            new Date(reminder.remind_at),
+          );
+          return searchItem(
+            ICONS.bell,
+            "Напоминание",
+            [`${time} · `, ...highlightMatches(reminder.text, words)],
+            () => openReminderResult(reminder),
+          );
+        }),
+    ),
+  );
+  const archiveNodes = archiveMatches(words).map((item) => {
+    const chat = item.chat;
+    const title = chat ? chat.title : item.title || item.snippet?.chat_title || "Чат";
+    const snippet = item.snippet;
+    const titleMatches = matchesAll(title, words);
+    const textNodes =
+      snippet && !titleMatches
+        ? [`${title} — `, ...highlightMatches(snippet.text, words)]
+        : highlightMatches(title, words);
+    const chatId = chat ? chat.chat_id : snippet.chat_id;
+    const focusId = snippet && !titleMatches ? snippet.id : undefined;
+    return searchItem(ICONS.archive, "Чат", textNodes, () =>
+      openChatResult(chatId, title, focusId),
+    );
+  });
+  nodes.push(searchGroup("Архив чатов", archiveNodes));
+  const groups = nodes.filter(Boolean);
+  const hasResults =
+    (searchNotesQuery === query && searchNotes.length > 0) ||
+    state.reminders.some((reminder) => matchesAll(reminder.text, words)) ||
+    archiveNodes.length > 0;
+  if (searchNotesQuery === query && !hasResults) {
+    box.replaceChildren(
+      emptyState(ICONS.search, "Ничего не найдено", `По запросу «${query}» ничего нет`),
+    );
+    return;
+  }
+  box.replaceChildren(...groups);
+}
+
+async function loadSearchNotes(query) {
+  const seq = ++searchSeq;
+  searchNotesLoading = true;
+  try {
+    const data = await api("GET", `/api/notes?q=${encodeURIComponent(query)}`);
+    if (seq !== searchSeq) return;
+    searchNotes = data.items.slice(0, 8);
+    searchNotesQuery = query;
+  } catch (error) {
+    if (seq !== searchSeq) return;
+    searchNotes = [];
+    searchNotesQuery = query;
+    fail(error);
+  } finally {
+    if (seq === searchSeq) {
+      searchNotesLoading = false;
+      renderGlobalSearch();
+    }
+  }
+}
+
+function onGlobalSearchInput() {
+  clearTimeout(globalSearchTimer);
+  searchSeq += 1;
+  searchNotes = [];
+  searchNotesQuery = "";
+  searchNotesLoading = false;
+  renderGlobalSearch();
+  const query = $("global-search").value.trim();
+  if (!query) return;
+  globalSearchTimer = setTimeout(() => loadSearchNotes(query), 200);
+}
+
 function renderAvatar() {
   const me = state.me;
   if (!me) return;
@@ -483,6 +754,7 @@ function skeletons(target) {
 
 function noteCard(note) {
   const card = makeCard("notes", note.id);
+  card.id = `note-${note.id}`;
   const dateFormat = formatter({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   const view = () => {
@@ -613,6 +885,7 @@ function reminderCard(reminder) {
   const date = new Date(reminder.remind_at);
   const time = formatter({ hour: "2-digit", minute: "2-digit" }).format(date);
   const card = makeCard("reminders", reminder.id, "reminder");
+  card.id = `reminder-${reminder.id}`;
   const remove = async () => {
     try {
       await api("DELETE", `/api/reminders/${reminder.id}`);
@@ -827,6 +1100,11 @@ function openSection(section) {
     selectTab("today");
     return;
   }
+  if (section === "search") {
+    selectTab("search");
+    $("global-search").focus({ preventScroll: true });
+    return;
+  }
   if (!$("settings").hidden) toggleSettings(false);
   if (section === "digest") {
     selectTab("digest");
@@ -932,7 +1210,7 @@ function bindMenu() {
 }
 
 function selectTab(name) {
-  if (!["notes", "reminders", "archive", "digest", "profile", "today"].includes(name)) {
+  if (!["notes", "reminders", "archive", "digest", "profile", "today", "search"].includes(name)) {
     name = "today";
   }
   document.querySelector(".tabs").dataset.active = name;
@@ -940,11 +1218,14 @@ function selectTab(name) {
   for (const tab of document.querySelectorAll(".tab")) {
     tab.setAttribute("aria-selected", String(tab.dataset.tab === name));
   }
-  if ((name === "archive" || name === "today") && !archive.loaded) loadArchive();
+  if ((name === "archive" || name === "today" || name === "search") && !archive.loaded) {
+    loadArchive();
+  }
   showBackButton(name === "archive" && isChatOpen());
   renderMenu();
   renderDigest();
   if (name === "today") renderToday();
+  if (name === "search") renderGlobalSearch();
   try {
     sessionStorage.setItem("tab", name);
   } catch {
@@ -1189,6 +1470,7 @@ function bindEvents() {
   $("today-all-reminders").addEventListener("click", () => selectTab("reminders"));
   $("today-all-notes").addEventListener("click", () => selectTab("notes"));
   $("today-open-archive").addEventListener("click", () => selectTab("archive"));
+  $("global-search").addEventListener("input", onGlobalSearchInput);
   $("settings-btn").addEventListener("click", () => toggleSettings());
   $("settings-cancel").addEventListener("click", () => toggleSettings(false));
   $("settings-form").addEventListener("submit", saveSettings);
@@ -1301,7 +1583,7 @@ async function redeemLoginLink() {
 }
 
 async function start() {
-  document.querySelector(".search-icon").innerHTML = ICONS.search;
+  for (const icon of document.querySelectorAll(".search-icon")) icon.innerHTML = ICONS.search;
   $("logout").innerHTML = ICONS.logout;
   $("settings-btn").innerHTML = ICONS.gear;
   $("menu-btn").innerHTML = ICONS.menu;
@@ -1310,6 +1592,7 @@ async function start() {
   $("calendar-next").innerHTML = ICONS.next;
   const menuIcons = {
     today: ICONS.today,
+    search: ICONS.search,
     notes: ICONS.note,
     reminders: ICONS.bell,
     archive: ICONS.archive,
@@ -1357,7 +1640,9 @@ async function start() {
   skeletons($("notes"));
   skeletons($("reminders"));
   selectTab(
-    ["notes", "reminders", "archive", "digest", "profile", "today"].includes(tab) ? tab : "today",
+    ["notes", "reminders", "archive", "digest", "profile", "today", "search"].includes(tab)
+      ? tab
+      : "today",
   );
   $("splash").hidden = true;
   $("app").hidden = false;

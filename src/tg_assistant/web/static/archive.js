@@ -202,6 +202,7 @@ async function loadArchive() {
     renderOverview();
     renderTabBadge();
     renderArchiveList();
+    if (typeof renderGlobalSearch === "function") renderGlobalSearch();
   } catch (error) {
     archive.loaded = false;
     fail(error);
