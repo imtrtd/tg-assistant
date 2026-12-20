@@ -38,6 +38,7 @@ def build_router() -> Router:
     router.include_router(topics.create_router())
     router.include_router(research.create_router())
     router.include_router(wipe.create_router())
+    router.include_router(restart.create_router())
     # Последним: ловит всё, что не разобрали обработчики выше.
     router.include_router(capture.create_router())
     return router

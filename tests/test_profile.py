@@ -69,6 +69,7 @@ def test_profile_texts_fit_telegram_limits():
     caption = with_extra(welcome("А" * 64), command_help())
     assert len(caption) <= 1024
     assert "/archive" in caption and "Привет" in caption
+    assert "/restart" not in command_help()
 
 
 def test_asset_dimensions():
