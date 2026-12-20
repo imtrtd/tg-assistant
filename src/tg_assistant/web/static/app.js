@@ -1609,9 +1609,9 @@ async function start() {
     tg.expand();
     try {
       // Приложение всегда тёмное («ночная смена»): шапка и фон Telegram — цвета ink.
-      tg.setHeaderColor("#0d1418");
-      tg.setBackgroundColor("#0d1418");
-      if (tg.setBottomBarColor) tg.setBottomBarColor("#0d1418");
+      tg.setHeaderColor("#0a0a0f");
+      tg.setBackgroundColor("#0a0a0f");
+      if (tg.setBottomBarColor) tg.setBottomBarColor("#0a0a0f");
     } catch {
       /* старый клиент Telegram */
     }

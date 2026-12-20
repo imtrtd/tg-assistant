@@ -1,7 +1,5 @@
-/* Оформление «ночная смена»: глубокий сине-зелёный фон, тёплый кремовый текст,
-   янтарный акцент, скруглённые панели с мягкой тенью, заголовки с засечками
-   (Georgia) и спокойный текст Arimo. Шрифты свои (OFL), без внешних запросов —
-   CSP пропускает только 'self'. */
+/* Оформление imtrtd: чёрный фон и один фиолетовый акцент.
+   Шрифты свои (OFL), без внешних запросов — CSP пропускает только 'self'. */
 
 @font-face {
   font-family: "Arimo";
@@ -37,30 +35,30 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0d1418;
-  --surface: #131d22;
-  --surface-2: #18262c;
-  --surface-3: #1d2e35;
-  --field: rgb(7 11 13 / 0.55);
-  --text: #f4ecd8;
-  --muted: #9ca8a4;
-  --accent: #f5a623;
-  --accent-deep: #c97e0f;
-  --accent-soft: rgb(245 166 35 / 0.13);
-  --accent-line: rgb(245 166 35 / 0.32);
-  --on-accent: #17120a;
-  --danger: #ff7a6b;
-  --danger-soft: rgb(255 122 107 / 0.14);
-  --ok: #7ed9a4;
-  --line: rgb(244 236 216 / 0.12);
-  --line-strong: rgb(244 236 216 / 0.22);
-  --shadow: 0 14px 34px rgb(0 0 0 / 0.34), 0 2px 8px rgb(0 0 0 / 0.24);
-  --shadow-soft: 0 8px 22px rgb(0 0 0 / 0.24);
-  --radius: 16px;
-  --radius-sm: 12px;
-  --radius-lg: 24px;
+  --bg: #0a0a0f;
+  --surface: #14141c;
+  --surface-2: #1c1c27;
+  --surface-3: #242433;
+  --field: rgb(10 10 15 / 0.7);
+  --text: #f3effa;
+  --muted: #8b93a7;
+  --accent: #b28dff;
+  --accent-deep: #7b5cff;
+  --accent-soft: rgb(178 141 255 / 0.12);
+  --accent-line: rgb(178 141 255 / 0.34);
+  --on-accent: #0a0a0f;
+  --danger: #ff2bd6;
+  --danger-soft: rgb(255 43 214 / 0.1);
+  --ok: #3dff9e;
+  --line: rgb(178 141 255 / 0.18);
+  --line-strong: rgb(178 141 255 / 0.34);
+  --shadow: none;
+  --shadow-soft: none;
+  --radius: 0;
+  --radius-sm: 0;
+  --radius-lg: 0;
   --font-sans: Arial, "Arimo", sans-serif;
-  --font-display: Georgia, "Times New Roman", serif;
+  --font-display: "Space Grotesk", Arial, "Arimo", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -81,9 +79,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(60% 45% at 88% -5%, rgb(245 166 35 / 0.14), transparent 70%),
-    radial-gradient(45% 35% at 0% 100%, rgb(244 236 216 / 0.05), transparent 70%);
+  background-image: none;
   background-attachment: fixed;
   color: var(--text);
   font: 16px/1.5 var(--font-sans);
@@ -164,7 +160,7 @@ p {
   font-size: 22px;
   color: var(--on-accent);
   background: linear-gradient(180deg, #ffb84a, var(--accent));
-  box-shadow: 0 8px 20px -8px rgb(245 166 35 / 0.55);
+  box-shadow: 0 8px 20px -8px rgb(178 141 255 / 0.55);
 }
 
 .avatar img {
@@ -183,7 +179,7 @@ p {
 
 .avatar-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px -8px rgb(245 166 35 / 0.7);
+  box-shadow: 0 10px 24px -8px rgb(178 141 255 / 0.7);
 }
 
 .topbar-text {
@@ -316,7 +312,7 @@ p {
   font-size: 12px;
   line-height: 20px;
   font-weight: 600;
-  background: rgb(244 236 216 / 0.08);
+  background: rgb(178 141 255 / 0.08);
   color: inherit;
   vertical-align: 1px;
 }
@@ -423,11 +419,11 @@ p {
 .btn.primary {
   background: linear-gradient(180deg, #ffb84a, var(--accent));
   color: var(--on-accent);
-  box-shadow: 0 10px 22px -12px rgb(245 166 35 / 0.6);
+  box-shadow: 0 10px 22px -12px rgb(178 141 255 / 0.6);
 }
 
 .btn.primary:hover:not(:disabled) {
-  box-shadow: 0 12px 26px -12px rgb(245 166 35 / 0.75);
+  box-shadow: 0 12px 26px -12px rgb(178 141 255 / 0.75);
 }
 
 .btn.primary:disabled {
@@ -776,7 +772,7 @@ p {
   height: 80px;
   border-radius: var(--radius);
   border: 1px solid var(--line);
-  background: linear-gradient(100deg, rgb(244 236 216 / 0.05) 30%, rgb(244 236 216 / 0.12) 50%, rgb(244 236 216 / 0.05) 70%) 0 0 / 300% 100%;
+  background: linear-gradient(100deg, rgb(178 141 255 / 0.05) 30%, rgb(178 141 255 / 0.12) 50%, rgb(178 141 255 / 0.05) 70%) 0 0 / 300% 100%;
   animation: shimmer 1.3s linear infinite;
 }
 
@@ -1194,7 +1190,7 @@ p {
 }
 
 .toast.error {
-  border-color: rgb(255 122 107 / 0.55);
+  border-color: rgb(255 43 214 / 0.55);
 }
 
 /* --- сводка ---------------------------------------------------------------- */
@@ -1690,7 +1686,7 @@ body.menu-open {
   border-radius: var(--radius);
   border: 1px solid var(--line);
   background:
-    radial-gradient(120% 90% at 100% 0%, rgb(245 166 35 / 0.1), transparent 60%),
+    radial-gradient(120% 90% at 100% 0%, rgb(178 141 255 / 0.1), transparent 60%),
     var(--surface);
   box-shadow: var(--shadow-soft);
 }
@@ -1955,7 +1951,7 @@ body.menu-open {
 
 .status-dot.on {
   background: var(--ok);
-  box-shadow: 0 0 0 4px rgb(126 217 164 / 0.16);
+  box-shadow: 0 0 0 4px rgb(61 255 158 / 0.16);
 }
 
 .archive-counts {
@@ -2164,7 +2160,7 @@ body.menu-open {
 
 .bubble.deleted {
   background: var(--danger-soft);
-  border-color: rgb(255 122 107 / 0.4);
+  border-color: rgb(255 43 214 / 0.4);
 }
 
 .bubble-who {
