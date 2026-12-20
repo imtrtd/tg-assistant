@@ -80,12 +80,14 @@ function renderOverview() {
   $("notify-edits").checked = o.notify_edits;
   $("notify-deletes").checked = o.notify_deletes;
   $("count-deleted").textContent = o.deleted ? String(o.deleted) : "";
+  if (typeof renderDigest === "function") renderDigest();
 }
 
 function renderTabBadge() {
   const dayAgo = Date.now() - 86400000;
   const recent = archive.deleted.filter((m) => new Date(m.deleted_at).getTime() > dayAgo).length;
   $("count-archive").textContent = recent ? String(recent) : "";
+  $("menu-count-archive").textContent = recent ? String(recent) : "";
 }
 
 async function saveNotify(field, value) {

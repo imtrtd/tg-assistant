@@ -16,6 +16,7 @@
 <body>
 <div id="app" class="app" hidden>
   <header class="topbar">
+    <button id="menu-btn" class="icon-btn" type="button" aria-label="Меню разделов" title="Меню" aria-expanded="false" aria-controls="menu"></button>
     <div class="avatar" id="avatar" aria-hidden="true"></div>
     <div class="topbar-text">
       <h1 id="greeting">Ассистент</h1>
@@ -158,6 +159,18 @@
       <div id="reminders" class="list" aria-live="polite"></div>
     </section>
 
+    <section class="panel" id="panel-digest" role="tabpanel" aria-label="Сводка">
+      <h2 class="panel-title">Сводка</h2>
+      <div class="card digest-card">
+        <div class="digest-row"><span>Напоминаний сегодня</span><b id="digest-today">–</b></div>
+        <div class="digest-row"><span>Следующее</span><b id="digest-next">–</b></div>
+        <div class="digest-row"><span>Заметок</span><b id="digest-notes">–</b></div>
+        <div class="digest-row"><span>Архив чатов</span><b id="digest-archive">–</b></div>
+        <p class="hint" id="digest-hint"></p>
+        <button class="btn ghost" type="button" id="digest-settings-btn">Настроить сводку</button>
+      </div>
+    </section>
+
     <section class="panel" id="panel-archive" role="tabpanel" aria-labelledby="tab-archive">
       <h2 class="panel-title">Архив чатов</h2>
 
@@ -219,6 +232,47 @@
   </main>
 
   <footer class="footer muted" id="footer"></footer>
+
+  <div id="menu" class="menu-layer" hidden>
+    <button id="menu-scrim" class="menu-scrim" type="button" aria-label="Закрыть меню" tabindex="-1"></button>
+    <aside id="menu-panel" class="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <div class="menu-head">
+        <h2 id="menu-title">Разделы</h2>
+        <button id="menu-close" class="icon-btn" type="button" aria-label="Закрыть меню" title="Закрыть"></button>
+      </div>
+      <nav class="menu-list" aria-label="Разделы приложения">
+        <button class="menu-item" type="button" data-section="notes">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Заметки</span>
+          <span class="count" id="menu-count-notes"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="reminders">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Напоминания</span>
+          <span class="count" id="menu-count-reminders"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="archive">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Архив</span>
+          <span class="count alert" id="menu-count-archive"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="digest">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Сводка</span>
+          <span class="menu-meta" id="menu-meta-digest"></span>
+        </button>
+        <button class="menu-item" type="button" data-section="settings">
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Настройки</span>
+        </button>
+      </nav>
+      <div class="menu-actions">
+        <p class="menu-label">Быстрые действия</p>
+        <button class="btn primary menu-action" type="button" id="menu-new-note">Новая заметка</button>
+        <button class="btn ghost menu-action" type="button" id="menu-new-reminder">Новое напоминание</button>
+      </div>
+    </aside>
+  </div>
 </div>
 
 <div id="gate" class="gate" hidden>

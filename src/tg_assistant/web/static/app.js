@@ -32,6 +32,10 @@ function loadTelegram() {
 
 const ICONS = {
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="2"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -333,6 +337,7 @@ function reminderCard(reminder) {
 function renderReminders() {
   const list = $("reminders");
   $("count-reminders").textContent = state.reminders.length || "";
+  renderMenu();
   if (!state.reminders.length) {
     list.replaceChildren(
       emptyState(ICONS.bell, "Напоминаний нет", "Начните со времени: «завтра в 9 позвонить маме»"),
@@ -372,13 +377,15 @@ function renderStats() {
   if (!next) {
     $("stat-next").textContent = "—";
     $("stat-next-label").textContent = "следующих нет";
-    return;
+  } else {
+    const date = new Date(next.remind_at);
+    const time = formatter({ hour: "2-digit", minute: "2-digit" }).format(date);
+    const label = dayLabel(date);
+    $("stat-next").textContent = time;
+    $("stat-next-label").textContent = label === "Сегодня" ? "следующее, сегодня" : `следующее, ${label.toLowerCase()}`;
   }
-  const date = new Date(next.remind_at);
-  const time = formatter({ hour: "2-digit", minute: "2-digit" }).format(date);
-  const label = dayLabel(date);
-  $("stat-next").textContent = time;
-  $("stat-next-label").textContent = label === "Сегодня" ? "следующее, сегодня" : `следующее, ${label.toLowerCase()}`;
+  renderDigest();
+  renderMenu();
 }
 
 async function loadReminders() {
@@ -419,7 +426,185 @@ function renderChips() {
 
 /* --- экран ---------------------------------------------------------------- */
 
+function currentSection() {
+  if (!$("settings").hidden) return "settings";
+  const panels = document.querySelector(".panels");
+  return (panels && panels.dataset.active) || "notes";
+}
+
+function renderMenu() {
+  if (!state.me) return;
+  const section = currentSection();
+  for (const item of document.querySelectorAll(".menu-item")) {
+    const active = item.dataset.section === section;
+    item.classList.toggle("active", active);
+    if (active) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  }
+  $("menu-count-notes").textContent = state.allNotes ? String(state.allNotes) : "";
+  $("menu-count-reminders").textContent = state.reminders.length ? String(state.reminders.length) : "";
+  $("menu-count-archive").textContent = $("count-archive").textContent || "";
+  $("menu-meta-digest").textContent = state.me.digest_time || "выкл";
+}
+
+function renderDigest() {
+  if (!state.me) return;
+  const today = dayKey(new Date());
+  const todays = state.reminders.filter((r) => dayKey(new Date(r.remind_at)) === today);
+  $("digest-today").textContent = String(todays.length);
+  const next = state.reminders[0];
+  if (!next) {
+    $("digest-next").textContent = "—";
+  } else {
+    const date = new Date(next.remind_at);
+    const time = formatter({ hour: "2-digit", minute: "2-digit" }).format(date);
+    const label = dayLabel(date);
+    $("digest-next").textContent = `${time}, ${label === "Сегодня" ? "сегодня" : label.toLowerCase()}`;
+  }
+  $("digest-notes").textContent = String(state.allNotes);
+  $("digest-archive").textContent = archive.overview
+    ? archive.overview.connected
+      ? "подключён"
+      : "не подключён"
+    : "—";
+  $("digest-hint").textContent = state.me.digest_time
+    ? `Утренняя сводка приходит каждый день в ${state.me.digest_time}.`
+    : "Утренняя сводка выключена — включите её в настройках.";
+}
+
+function openMenu() {
+  const layer = $("menu");
+  if (!layer.hidden) return;
+  renderMenu();
+  layer.hidden = false;
+  $("menu-btn").setAttribute("aria-expanded", "true");
+  document.body.classList.add("menu-open");
+  requestAnimationFrame(() => layer.classList.add("open"));
+  $("menu-close").focus({ preventScroll: true });
+}
+
+function closeMenu() {
+  const layer = $("menu");
+  if (layer.hidden) return;
+  const panel = $("menu-panel");
+  layer.classList.remove("open");
+  panel.classList.remove("swiping");
+  panel.style.transform = "";
+  $("menu-btn").setAttribute("aria-expanded", "false");
+  document.body.classList.remove("menu-open");
+  const hide = () => {
+    if (!layer.classList.contains("open")) layer.hidden = true;
+  };
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) hide();
+  else setTimeout(hide, 260);
+  if (layer.contains(document.activeElement)) {
+    $("menu-btn").focus({ preventScroll: true });
+  }
+}
+
+function openSection(section) {
+  closeMenu();
+  if (section === "settings") {
+    toggleSettings(true);
+    return;
+  }
+  if (!$("settings").hidden) toggleSettings(false);
+  if (section === "digest") {
+    selectTab("digest");
+    renderDigest();
+    return;
+  }
+  if (["notes", "reminders", "archive"].includes(section)) selectTab(section);
+}
+
+function quickAction(tab, inputId) {
+  closeMenu();
+  if (!$("settings").hidden) toggleSettings(false);
+  selectTab(tab);
+  const input = $(inputId);
+  if (input) {
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "center" });
+  }
+}
+
+function bindMenu() {
+  $("menu-btn").addEventListener("click", openMenu);
+  $("menu-close").addEventListener("click", closeMenu);
+  $("menu-scrim").addEventListener("click", closeMenu);
+  for (const item of document.querySelectorAll(".menu-item")) {
+    item.addEventListener("click", () => openSection(item.dataset.section));
+  }
+  $("menu-new-note").addEventListener("click", () => quickAction("notes", "note-input"));
+  $("menu-new-reminder").addEventListener("click", () => quickAction("reminders", "reminder-input"));
+  $("digest-settings-btn").addEventListener("click", () => {
+    selectTab("digest");
+    toggleSettings(true);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("menu").hidden) closeMenu();
+  });
+
+  const panel = $("menu-panel");
+  let tracking = false;
+  let startX = 0;
+  let startY = 0;
+  let dx = 0;
+  let moved = false;
+  let ignoreClick = false;
+  panel.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    tracking = true;
+    startX = event.clientX;
+    startY = event.clientY;
+    dx = 0;
+    moved = false;
+    try {
+      panel.setPointerCapture(event.pointerId);
+    } catch {
+      /* синтетическое событие без активного указателя */
+    }
+  });
+  panel.addEventListener("pointermove", (event) => {
+    if (!tracking) return;
+    const deltaX = event.clientX - startX;
+    const deltaY = event.clientY - startY;
+    if (!moved && Math.abs(deltaX) > 8 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      moved = true;
+      panel.classList.add("swiping");
+    }
+    if (!moved) return;
+    dx = Math.min(0, deltaX);
+    panel.style.transform = `translateX(${dx}px)`;
+  });
+  const finish = () => {
+    if (!tracking) return;
+    tracking = false;
+    panel.classList.remove("swiping");
+    if (moved && dx < -70) {
+      ignoreClick = true;
+      setTimeout(() => (ignoreClick = false), 350);
+      closeMenu();
+    } else {
+      panel.style.transform = "";
+    }
+  };
+  panel.addEventListener("pointerup", finish);
+  panel.addEventListener("pointercancel", finish);
+  panel.addEventListener(
+    "click",
+    (event) => {
+      if (!ignoreClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+      ignoreClick = false;
+    },
+    true,
+  );
+}
+
 function selectTab(name) {
+  if (!["notes", "reminders", "archive", "digest"].includes(name)) name = "notes";
   document.querySelector(".tabs").dataset.active = name;
   document.querySelector(".panels").dataset.active = name;
   for (const tab of document.querySelectorAll(".tab")) {
@@ -427,6 +612,8 @@ function selectTab(name) {
   }
   if (name === "archive" && !archive.loaded) loadArchive();
   showBackButton(name === "archive" && isChatOpen());
+  renderMenu();
+  renderDigest();
   try {
     sessionStorage.setItem("tab", name);
   } catch {
@@ -518,6 +705,8 @@ function renderHeader() {
   $("today").textContent = today.charAt(0).toUpperCase() + today.slice(1);
   const digest = state.me.digest_time ? `сводка в ${state.me.digest_time}` : "сводка выключена";
   $("footer").textContent = `Часовой пояс: ${timezone} · ${digest}`;
+  renderDigest();
+  renderMenu();
 }
 
 const COMMON_ZONES = [
@@ -532,7 +721,11 @@ async function toggleSettings(open) {
   const show = open ?? panel.hidden;
   panel.hidden = !show;
   $("settings-btn").setAttribute("aria-expanded", String(show));
-  if (!show) return;
+  renderMenu();
+  if (!show) {
+    renderDigest();
+    return;
+  }
   $("tz-input").value = state.me.timezone;
   $("digest-on").checked = Boolean(state.me.digest_time);
   $("digest-time").value = state.me.digest_time || "08:00";
@@ -623,6 +816,7 @@ async function saveSettings(event) {
 
 function bindEvents() {
   bindArchive();
+  bindMenu();
   $("tz-list").replaceChildren(...COMMON_ZONES.map((zone) => el("option", { value: zone })));
   $("settings-btn").addEventListener("click", () => toggleSettings());
   $("settings-cancel").addEventListener("click", () => toggleSettings(false));
@@ -739,6 +933,18 @@ async function start() {
   document.querySelector(".search-icon").innerHTML = ICONS.search;
   $("logout").innerHTML = ICONS.logout;
   $("settings-btn").innerHTML = ICONS.gear;
+  $("menu-btn").innerHTML = ICONS.menu;
+  $("menu-close").innerHTML = ICONS.close;
+  const menuIcons = {
+    notes: ICONS.note,
+    reminders: ICONS.bell,
+    archive: ICONS.archive,
+    digest: ICONS.sun,
+    settings: ICONS.gear,
+  };
+  for (const item of document.querySelectorAll(".menu-item")) {
+    item.querySelector(".menu-icon").innerHTML = menuIcons[item.dataset.section] || "";
+  }
 
   await loadTelegram();
   if (inTelegram) {
@@ -781,7 +987,7 @@ async function start() {
   const tab = target ? target.tab : savedTab;
   skeletons($("notes"));
   skeletons($("reminders"));
-  selectTab(["reminders", "archive"].includes(tab) ? tab : "notes");
+  selectTab(["reminders", "archive", "digest"].includes(tab) ? tab : "notes");
   $("splash").hidden = true;
   $("app").hidden = false;
   if (target && target.chatId !== null) openChat(target.chatId, "");
