@@ -117,6 +117,15 @@
       </section>
     </section>
 
+    <section class="panel" id="panel-search" role="tabpanel" aria-label="Поиск">
+      <h2 class="panel-title">Поиск</h2>
+      <label class="search search-global">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="global-search" type="search" placeholder="Заметки, напоминания, архив…" autocomplete="off" aria-label="Поиск по всему">
+      </label>
+      <div id="global-search-results" class="search-results" aria-live="polite"></div>
+    </section>
+
     <section class="panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes">
       <h2 class="panel-title">Заметки</h2>
       <form class="composer" id="note-form">
@@ -141,27 +150,15 @@
       <div id="reminders" class="list" aria-live="polite"></div>
     </section>
 
-    <section class="panel" id="panel-archive" role="tabpanel" aria-labelledby="tab-archive">
-      <h2 class="panel-title">Архив чатов</h2>
-      <div id="archive-home">
-        <div class="card archive-status" id="archive-status">
-          <div class="archive-status-head">
-            <span class="status-dot" id="archive-dot" aria-hidden="true"></span>
-            <b id="archive-state">Архив чатов</b>
-          </div>
-          <div class="archive-counts" id="archive-counts"></div>
-        </div>
-        <div id="archive-list" class="list" aria-live="polite"></div>
-      </div>
-      <div id="archive-chat" hidden>
-        <div class="chat-head">
-          <button class="icon-btn" type="button" id="chat-back" aria-label="Назад" title="Назад"></button>
-          <div class="chat-head-text">
-            <b id="chat-title"></b>
-            <span class="muted" id="chat-sub"></span>
-          </div>
-        </div>
-        <div id="chat-messages" class="thread" aria-live="polite"></div>
+    <section class="panel" id="panel-digest" role="tabpanel" aria-label="Сводка">
+      <h2 class="panel-title">Сводка</h2>
+      <div class="card digest-card">
+        <div class="digest-row"><span>Напоминаний сегодня</span><b id="digest-today">–</b></div>
+        <div class="digest-row"><span>Следующее</span><b id="digest-next">–</b></div>
+        <div class="digest-row"><span>Заметок</span><b id="digest-notes">–</b></div>
+        <div class="digest-row"><span>Архив чатов</span><b id="digest-archive">–</b></div>
+        <p class="hint" id="digest-hint"></p>
+        <button class="btn ghost" type="button" id="digest-settings-btn">Настроить сводку</button>
       </div>
     </section>
 
@@ -177,9 +174,15 @@
           </div>
         </div>
         <div class="profile-actions">
-          <input id="avatar-input" type="file" accept="image/*" hidden>
+          <input id="avatar-input" type="file" accept="image/png,image/jpeg,image/webp,image/*" hidden>
           <button class="btn ghost" type="button" id="avatar-pick">Добавить аватар</button>
           <button class="btn plain" type="button" id="avatar-remove" hidden>Удалить аватар</button>
+        </div>
+        <div class="digest-rows profile-rows">
+          <div class="digest-row"><span>Часовой пояс</span><b id="profile-timezone">–</b></div>
+          <div class="digest-row"><span>Утренняя сводка</span><b id="profile-digest">–</b></div>
+          <div class="digest-row"><span>Заметок</span><b id="profile-notes">–</b></div>
+          <div class="digest-row"><span>Напоминаний</span><b id="profile-reminders">–</b></div>
         </div>
         <div class="profile-actions">
           <button class="btn ghost" type="button" id="profile-settings">Настройки</button>
