@@ -222,10 +222,9 @@ async def _member(
 
 def _welcome(settings: dict, member, chat) -> str:
     text = str(settings.get("welcome_text") or DEFAULT_GROUP_SETTINGS["welcome_text"])
-    return (
-        text.replace("{name}", html.escape(member.first_name or member.username or "друг"))
-        .replace("{chat}", html.escape(chat.title or "группу"))
-    )
+    return text.replace(
+        "{name}", html.escape(member.first_name or member.username or "друг")
+    ).replace("{chat}", html.escape(chat.title or "группу"))
 
 
 async def _new_members(
@@ -315,13 +314,10 @@ async def _punish(
     member.warning_count += 1
     limit = max(1, int(options.get("warn_limit") or 3))
     duration = mute_minutes or (
-        int(options.get("mute_minutes") or 60)
-        if member.warning_count >= limit
-        else None
+        int(options.get("mute_minutes") or 60) if member.warning_count >= limit else None
     )
     text = (
-        f"Предупреждение {member.warning_count}/{limit}: сообщение удалено "
-        f"({html.escape(reason)})."
+        f"Предупреждение {member.warning_count}/{limit}: сообщение удалено ({html.escape(reason)})."
     )
     if duration:
         try:
@@ -373,7 +369,8 @@ async def handle_group_message(
     command = text.split(maxsplit=1)[0].split("@")[0].lower() if text else ""
     if command == "/id":
         await bot.send_message(
-            message.chat.id, f"Чат: <code>{message.chat.id}</code>\nТы: <code>{sender.id}</code>",
+            message.chat.id,
+            f"Чат: <code>{message.chat.id}</code>\nТы: <code>{sender.id}</code>",
             parse_mode="HTML",
         )
         return
@@ -512,9 +509,11 @@ async def run_pending_cleanup(
             pending = list(
                 (
                     await session.scalars(
-                        select(GroupMember).where(
+                        select(GroupMember)
+                        .where(
                             and_(GroupMember.status == "pending", GroupMember.joined_at < cutoff)
-                        ).limit(100)
+                        )
+                        .limit(100)
                     )
                 ).all()
             )
