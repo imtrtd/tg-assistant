@@ -43,8 +43,20 @@ FLOOD_WINDOW = 10
 _flood_hits: dict[tuple[int, int], list[float]] = defaultdict(list)
 _LINK_RE = re.compile(r"(?:https?://|www\.|t\.me/)", re.IGNORECASE)
 _MEDIA_FIELDS = (
-    "photo", "video", "animation", "document", "audio", "voice", "video_note",
-    "sticker", "poll", "location", "venue", "contact", "dice", "story",
+    "photo",
+    "video",
+    "animation",
+    "document",
+    "audio",
+    "voice",
+    "video_note",
+    "sticker",
+    "poll",
+    "location",
+    "venue",
+    "contact",
+    "dice",
+    "story",
 )
 
 
