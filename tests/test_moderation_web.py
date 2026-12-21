@@ -37,6 +37,8 @@ async def moderation_data(session_factory):
                 last_update_at=NOW,
             )
         )
+        # Postgres проверяет внешний ключ сразу: сначала группа, потом её сообщения.
+        await session.flush()
         session.add_all(
             [
                 GroupMessage(
