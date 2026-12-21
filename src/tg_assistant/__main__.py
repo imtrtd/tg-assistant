@@ -22,7 +22,12 @@ async def run(settings: Settings) -> None:
 
     async def run_bot(stop: asyncio.Event) -> None:
         polling = asyncio.create_task(
-            dp.start_polling(bot, handle_signals=False, close_bot_session=False)
+            dp.start_polling(
+                bot,
+                handle_signals=False,
+                close_bot_session=False,
+                allowed_updates=[*dp.resolve_used_update_types(), "my_chat_member"],
+            )
         )
         stopper = asyncio.create_task(stop.wait())
         await asyncio.wait({polling, stopper}, return_when=asyncio.FIRST_COMPLETED)
@@ -75,7 +80,12 @@ async def run_web(settings: Settings) -> None:
     даже если TELEGRAM_BOT_TOKEN ещё не задан.
     """
     engine = create_engine(settings.database_url)
-    app = create_web_app(settings, create_session_factory(engine), LoginTokens())
+    bot = (
+        Bot(token=settings.telegram_bot_token.get_secret_value())
+        if settings.telegram_bot_token.get_secret_value()
+        else None
+    )
+    app = create_web_app(settings, create_session_factory(engine), LoginTokens(), bot)
     runner = await start_web_server(app, settings.web_host, settings.web_port)
     heartbeat = Heartbeat(settings.heartbeat_file)
     heartbeat.beat()
@@ -91,6 +101,8 @@ async def run_web(settings: Settings) -> None:
     finally:
         await cancel(heartbeat_task)
         await runner.cleanup()
+        if bot is not None:
+            await bot.session.close()
         await engine.dispose()
 
 

@@ -40,6 +40,11 @@ class Settings(DatabaseSettings):
     _approved_user_ids: set[int] = PrivateAttr(default_factory=set)
     # Кому присылать сообщения о необработанных ошибках. Пусто — никому.
     admin_ids: Annotated[frozenset[int], NoDecode] = frozenset()
+    # Дополнительные участники команды, которым доступно управление группами.
+    moderator_user_ids: Annotated[frozenset[int], NoDecode] = Field(
+        default=frozenset(),
+        validation_alias=AliasChoices("MODERATOR_USER_IDS", "moderator_user_ids"),
+    )
     default_timezone: str = "Europe/Moscow"
     log_level: str = "INFO"
     # Сколько дней хранить архив чатов (Telegram Business). 0 — бессрочно.
@@ -200,14 +205,21 @@ class Settings(DatabaseSettings):
     def approver_ids(self) -> frozenset[int]:
         return self.allowed_user_ids | self.admin_ids
 
+    @property
+    def moderator_ids(self) -> frozenset[int]:
+        # Approved users and open-access visitors do not automatically gain group privileges.
+        return self.allowed_user_ids | self.admin_ids | self.moderator_user_ids
+
     def has_access(self, user_id: int | None) -> bool:
         return user_id is not None and (
             self.open_access
             or user_id in self.allowed_user_ids
+            or user_id in self.admin_ids
+            or user_id in self.moderator_user_ids
             or user_id in self._approved_user_ids
         )
 
-    @field_validator("allowed_user_ids", "admin_ids", mode="before")
+    @field_validator("allowed_user_ids", "admin_ids", "moderator_user_ids", mode="before")
     @classmethod
     def _parse_ids(cls, value: Any) -> Any:
         if isinstance(value, str):

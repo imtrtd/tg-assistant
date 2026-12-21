@@ -63,6 +63,53 @@ const state = { me: null, bot: null, notes: [], notesTotal: 0, allNotes: 0, rece
 const seen = { notes: new Set(), reminders: new Set() };
 const $ = (id) => document.getElementById(id);
 
+/* --- загрузочный экран ----------------------------------------------------- */
+
+let splashValue = 0;
+let splashTimer = null;
+
+function paintSplash() {
+  const percent = Math.round(splashValue);
+  const fill = $("splash-fill");
+  if (fill) fill.style.width = `${percent}%`;
+  const pct = $("splash-pct");
+  if (pct) pct.textContent = `${percent}%`;
+}
+
+/* Шкала подтягивается сама, пока идёт сеть: замирать на месте она не должна. */
+function splashAuto(limit) {
+  clearInterval(splashTimer);
+  splashTimer = setInterval(() => {
+    if (splashValue >= limit) {
+      clearInterval(splashTimer);
+      return;
+    }
+    splashValue += 1;
+    paintSplash();
+  }, 240);
+}
+
+function splashStep(percent, label) {
+  splashValue = Math.max(splashValue, percent);
+  paintSplash();
+  const step = $("splash-step");
+  if (step && label) step.textContent = label;
+}
+
+/* 100% и растворение экрана: приложение уже отрисовано под ним. */
+function splashDone() {
+  clearInterval(splashTimer);
+  splashStep(100, "Готово");
+  const splash = $("splash");
+  if (!splash) return;
+  setTimeout(() => {
+    splash.classList.add("done");
+    setTimeout(() => {
+      splash.hidden = true;
+    }, 440);
+  }, 280);
+}
+
 /* --- вспомогательное ------------------------------------------------------ */
 
 function el(tag, props, ...children) {
@@ -1111,7 +1158,7 @@ function openSection(section) {
     renderDigest();
     return;
   }
-  if (["notes", "reminders", "archive"].includes(section)) selectTab(section);
+  if (["notes", "reminders", "archive", "moderation"].includes(section)) selectTab(section);
 }
 
 function quickAction(tab, inputId) {
@@ -1210,9 +1257,10 @@ function bindMenu() {
 }
 
 function selectTab(name) {
-  if (!["notes", "reminders", "archive", "digest", "profile", "today", "search"].includes(name)) {
+  if (!["notes", "reminders", "archive", "moderation", "digest", "profile", "today", "search"].includes(name)) {
     name = "today";
   }
+  if (name === "moderation" && !(state.me && state.me.is_moderator)) name = "today";
   document.querySelector(".tabs").dataset.active = name;
   document.querySelector(".panels").dataset.active = name;
   for (const tab of document.querySelectorAll(".tab")) {
@@ -1234,6 +1282,7 @@ function selectTab(name) {
 }
 
 function showGate(error) {
+  clearInterval(splashTimer);
   $("splash").hidden = true;
   $("app").hidden = true;
   $("gate").hidden = false;
@@ -1596,6 +1645,7 @@ async function start() {
     notes: ICONS.note,
     reminders: ICONS.bell,
     archive: ICONS.archive,
+    moderation: ICONS.archive,
     digest: ICONS.sun,
     settings: ICONS.gear,
   };
@@ -1604,14 +1654,16 @@ async function start() {
   }
 
   await loadTelegram();
+  splashStep(24, "Авторизация");
+  splashAuto(52);
   if (inTelegram) {
     tg.ready();
     tg.expand();
     try {
-      // Приложение всегда тёмное («ночная смена»): шапка и фон Telegram — цвета ink.
-      tg.setHeaderColor("#0d1418");
-      tg.setBackgroundColor("#0d1418");
-      if (tg.setBottomBarColor) tg.setBottomBarColor("#0d1418");
+      // Приложение всегда тёмное: шапка и фон Telegram — цвета фона приложения.
+      tg.setHeaderColor("#080711");
+      tg.setBackgroundColor("#080711");
+      if (tg.setBottomBarColor) tg.setBottomBarColor("#080711");
     } catch {
       /* старый клиент Telegram */
     }
@@ -1629,8 +1681,18 @@ async function start() {
     showGate(error);
     return;
   }
+  splashStep(58, "Профиль");
+  splashAuto(76);
 
   bindEvents();
+  if (window.initGroupModeration) {
+    window.initGroupModeration({
+      me: state.me,
+      api,
+      toast,
+      authHeader: () => (inTelegram && tg ? `tma ${tg.initData}` : null),
+    });
+  }
   renderHeader();
   renderChips();
   $("logout").hidden = inTelegram;
@@ -1640,16 +1702,21 @@ async function start() {
   skeletons($("notes"));
   skeletons($("reminders"));
   selectTab(
-    ["notes", "reminders", "archive", "digest", "profile", "today", "search"].includes(tab)
+    ["notes", "reminders", "archive", "moderation", "digest", "profile", "today", "search"].includes(tab)
       ? tab
       : "today",
   );
-  $("splash").hidden = true;
   $("app").hidden = false;
+  splashStep(82, "Разделы");
+  splashAuto(94);
   if (target && target.chatId !== null) openChat(target.chatId, "");
-  await Promise.all([loadNotes(false), loadReminders()]);
-  state.ready = true;
-  renderStats();
+  try {
+    await Promise.all([loadNotes(false), loadReminders()]);
+  } finally {
+    state.ready = true;
+    renderStats();
+    splashDone();
+  }
 }
 
 start();

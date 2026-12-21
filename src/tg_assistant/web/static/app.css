@@ -1,7 +1,6 @@
-/* Оформление «ночная смена»: глубокий сине-зелёный фон, тёплый кремовый текст,
-   янтарный акцент, скруглённые панели с мягкой тенью, заголовки с засечками
-   (Georgia) и спокойный текст Arimo. Шрифты свои (OFL), без внешних запросов —
-   CSP пропускает только 'self'. */
+/* Тема в духе imtrtd.space: почти чёрный фиолетовый фон, звёздное поле и сетка,
+   тонкие линии вместо теней, моно-подписи капслоком, акцент #9B7BFF.
+   Локальные шрифты без внешних запросов — CSP пропускает только 'self'. */
 
 @font-face {
   font-family: "Arimo";
@@ -35,32 +34,49 @@
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
+/* Заголовки: широкий гротеск с плотным трекингом, как на imtrtd.space. Кириллица
+   берётся из Arimo — Space Grotesk есть только в латинском наборе. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("fonts/space-grotesk-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   color-scheme: dark;
-  --bg: #0d1418;
-  --surface: #131d22;
-  --surface-2: #18262c;
-  --surface-3: #1d2e35;
-  --field: rgb(7 11 13 / 0.55);
-  --text: #f4ecd8;
-  --muted: #9ca8a4;
-  --accent: #f5a623;
-  --accent-deep: #c97e0f;
-  --accent-soft: rgb(245 166 35 / 0.13);
-  --accent-line: rgb(245 166 35 / 0.32);
-  --on-accent: #17120a;
-  --danger: #ff7a6b;
-  --danger-soft: rgb(255 122 107 / 0.14);
+  --bg: #080711;
+  --bg-deep: #050409;
+  --surface: #151222;
+  --surface-2: #1d1930;
+  --surface-3: #28213d;
+  --field: rgb(8 7 17 / 0.72);
+  --text: #f2eeff;
+  --muted: #aaa3ba;
+  --accent: #9b7bff;
+  --accent-bright: #c3adff;
+  --accent-deep: #7855e8;
+  --accent-soft: rgb(155 123 255 / 0.14);
+  --accent-line: rgb(155 123 255 / 0.34);
+  --hair: rgb(155 123 255 / 0.2);
+  --on-accent: #080711;
+  --danger: #ff7a9d;
+  --danger-soft: rgb(255 122 157 / 0.14);
   --ok: #7ed9a4;
-  --line: rgb(244 236 216 / 0.12);
-  --line-strong: rgb(244 236 216 / 0.22);
-  --shadow: 0 14px 34px rgb(0 0 0 / 0.34), 0 2px 8px rgb(0 0 0 / 0.24);
-  --shadow-soft: 0 8px 22px rgb(0 0 0 / 0.24);
-  --radius: 16px;
-  --radius-sm: 12px;
-  --radius-lg: 24px;
-  --font-sans: Arial, "Arimo", sans-serif;
-  --font-display: Georgia, "Times New Roman", serif;
+  --line: rgb(242 238 255 / 0.1);
+  --line-strong: rgb(242 238 255 / 0.2);
+  --shadow: 0 18px 44px rgb(3 2 9 / 0.55), 0 1px 0 rgb(242 238 255 / 0.04) inset;
+  --shadow-soft: 0 10px 26px rgb(3 2 9 / 0.4);
+  --radius: 4px;
+  --radius-sm: 3px;
+  --radius-lg: 8px;
+  --sp-s: 0.16em;
+  --sp-m: 0.22em;
+  --font-sans: "Arimo", Arial, sans-serif;
+  --font-display: "Space Grotesk", "Arimo", Arial, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -81,15 +97,52 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg);
+  /* Фиолетовая дымка, звёздное поле и миллиметровая сетка — фон в духе imtrtd.space. */
   background-image:
-    radial-gradient(60% 45% at 88% -5%, rgb(245 166 35 / 0.14), transparent 70%),
-    radial-gradient(45% 35% at 0% 100%, rgb(244 236 216 / 0.05), transparent 70%);
+    radial-gradient(70% 50% at 84% -10%, rgb(155 123 255 / 0.2), transparent 68%),
+    radial-gradient(52% 38% at 2% 106%, rgb(120 85 232 / 0.16), transparent 72%),
+    radial-gradient(40% 30% at 50% 46%, rgb(93 62 176 / 0.09), transparent 76%),
+    radial-gradient(1px 1px at 14% 16%, rgb(242 238 255 / 0.5), transparent 60%),
+    radial-gradient(1.3px 1.3px at 78% 9%, rgb(195 173 255 / 0.55), transparent 60%),
+    radial-gradient(1px 1px at 46% 62%, rgb(242 238 255 / 0.35), transparent 60%),
+    radial-gradient(1.4px 1.4px at 88% 74%, rgb(155 123 255 / 0.45), transparent 60%),
+    radial-gradient(1px 1px at 22% 88%, rgb(242 238 255 / 0.3), transparent 60%),
+    linear-gradient(to right, rgb(155 123 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(155 123 255 / 0.06) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    220px 220px,
+    320px 320px,
+    260px 260px,
+    380px 380px,
+    300px 300px,
+    72px 72px,
+    72px 72px;
   background-attachment: fixed;
   color: var(--text);
   font: 16px/1.5 var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
+  animation: fieldDrift 44s linear infinite alternate;
+}
+
+@keyframes fieldDrift {
+  to {
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      0 -20px,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      -36px 18px,
+      12px -36px;
+  }
 }
 
 button,
@@ -163,8 +216,8 @@ p {
   font-weight: 700;
   font-size: 22px;
   color: var(--on-accent);
-  background: linear-gradient(180deg, #ffb84a, var(--accent));
-  box-shadow: 0 8px 20px -8px rgb(245 166 35 / 0.55);
+  background: var(--accent);
+  box-shadow: 0 0 34px -14px rgb(155 123 255 / 0.9);
 }
 
 .avatar img {
@@ -183,7 +236,7 @@ p {
 
 .avatar-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px -8px rgb(245 166 35 / 0.7);
+  box-shadow: 0 0 40px -12px rgb(155 123 255 / 1);
 }
 
 .topbar-text {
@@ -252,7 +305,9 @@ p {
   margin-bottom: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgb(19 29 34 / 0.94);
+  background: rgb(12 10 22 / 0.9);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
   box-shadow: var(--shadow-soft);
 }
 
@@ -316,7 +371,7 @@ p {
   font-size: 12px;
   line-height: 20px;
   font-weight: 600;
-  background: rgb(244 236 216 / 0.08);
+  background: rgb(242 238 255 / 0.08);
   color: inherit;
   vertical-align: 1px;
 }
@@ -421,13 +476,14 @@ p {
 }
 
 .btn.primary {
-  background: linear-gradient(180deg, #ffb84a, var(--accent));
+  background: var(--accent);
   color: var(--on-accent);
-  box-shadow: 0 10px 22px -12px rgb(245 166 35 / 0.6);
+  box-shadow: 0 0 40px -16px rgb(155 123 255 / 0.9);
 }
 
 .btn.primary:hover:not(:disabled) {
-  box-shadow: 0 12px 26px -12px rgb(245 166 35 / 0.75);
+  background: var(--accent-bright);
+  box-shadow: 0 0 46px -12px rgb(155 123 255 / 1);
 }
 
 .btn.primary:disabled {
@@ -518,8 +574,8 @@ p {
 .chip {
   flex: none;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgb(19 29 34 / 0.7);
+  border-radius: var(--radius-sm);
+  background: rgb(21 18 34 / 0.82);
   padding: 8px 14px;
   font-size: 14px;
   color: var(--text);
@@ -776,7 +832,7 @@ p {
   height: 80px;
   border-radius: var(--radius);
   border: 1px solid var(--line);
-  background: linear-gradient(100deg, rgb(244 236 216 / 0.05) 30%, rgb(244 236 216 / 0.12) 50%, rgb(244 236 216 / 0.05) 70%) 0 0 / 300% 100%;
+  background: linear-gradient(100deg, rgb(242 238 255 / 0.04) 30%, rgb(155 123 255 / 0.16) 50%, rgb(242 238 255 / 0.04) 70%) 0 0 / 300% 100%;
   animation: shimmer 1.3s linear infinite;
 }
 
@@ -795,7 +851,7 @@ p {
   color: var(--muted);
 }
 
-/* --- загрузка и вход: неоновая бумажная птица ------------------------------- */
+/* --- загрузочный экран и вход ---------------------------------------------- */
 
 .splash,
 .gate {
@@ -805,12 +861,20 @@ p {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #07060f;
+  background: var(--bg-deep);
   isolation: isolate;
 }
 
 .splash {
   overflow: hidden;
+  transition: opacity 0.42s var(--ease), transform 0.42s var(--ease);
+}
+
+/* Готово: экран гаснет и чуть уезжает вглубь, открывая приложение. */
+.splash.done {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
 }
 
 .gate {
@@ -829,16 +893,27 @@ p {
   z-index: 0;
   pointer-events: none;
   background-image:
-    radial-gradient(1.5px 1.5px at 12% 18%, rgb(216 180 254 / 0.65), transparent 60%),
-    radial-gradient(1px 1px at 72% 12%, rgb(192 132 252 / 0.55), transparent 60%),
-    radial-gradient(1.6px 1.6px at 86% 42%, rgb(233 213 255 / 0.5), transparent 60%),
-    radial-gradient(1px 1px at 28% 64%, rgb(168 85 247 / 0.55), transparent 60%),
-    radial-gradient(1.2px 1.2px at 58% 84%, rgb(216 180 254 / 0.45), transparent 60%),
-    radial-gradient(1px 1px at 8% 88%, rgb(192 132 252 / 0.4), transparent 60%),
-    radial-gradient(2px 2px at 94% 76%, rgb(139 92 246 / 0.45), transparent 60%);
-  background-size: 260px 260px, 340px 340px, 300px 300px, 280px 280px, 360px 360px, 240px 240px, 420px 420px;
-  opacity: 0.75;
-  animation: starPan 28s linear infinite alternate;
+    radial-gradient(1.4px 1.4px at 12% 18%, rgb(226 214 255 / 0.7), transparent 60%),
+    radial-gradient(1px 1px at 72% 12%, rgb(195 173 255 / 0.6), transparent 60%),
+    radial-gradient(1.6px 1.6px at 86% 42%, rgb(242 238 255 / 0.55), transparent 60%),
+    radial-gradient(1px 1px at 28% 64%, rgb(155 123 255 / 0.6), transparent 60%),
+    radial-gradient(1.2px 1.2px at 58% 84%, rgb(226 214 255 / 0.5), transparent 60%),
+    radial-gradient(1px 1px at 8% 88%, rgb(195 173 255 / 0.45), transparent 60%),
+    radial-gradient(2px 2px at 94% 76%, rgb(155 123 255 / 0.5), transparent 60%),
+    linear-gradient(to right, rgb(155 123 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(155 123 255 / 0.07) 1px, transparent 1px);
+  background-size:
+    260px 260px,
+    340px 340px,
+    300px 300px,
+    280px 280px,
+    360px 360px,
+    240px 240px,
+    420px 420px,
+    64px 64px,
+    64px 64px;
+  opacity: 0.8;
+  animation: starPan 30s linear infinite alternate;
 }
 
 .splash::after,
@@ -852,7 +927,7 @@ p {
   height: 92vmin;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  background: radial-gradient(circle, rgb(139 92 246 / 0.3) 0%, rgb(88 28 135 / 0.14) 38%, transparent 70%);
+  background: radial-gradient(circle, rgb(120 85 232 / 0.34) 0%, rgb(74 46 148 / 0.16) 38%, transparent 70%);
   animation: auraPulse 5.5s ease-in-out infinite;
 }
 
@@ -861,23 +936,128 @@ p {
   z-index: 1;
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 16px;
   text-align: center;
-  animation: fadeUp 0.7s var(--ease) both;
 }
 
-.plane-wrap,
+/* Логотип: плитка с самолётиком, вокруг — расходящиеся кольца. */
+.splash-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 186px;
+  height: 186px;
+  animation: splashPop 0.95s var(--ease) both;
+}
+
+.splash-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(155 123 255 / 0.42);
+  opacity: 0;
+  animation: ringOut 3.6s var(--ease) infinite;
+}
+
+.splash-ring + .splash-ring {
+  animation-delay: 1.8s;
+}
+
+.splash-logo {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--hair);
+  background: #0b0817;
+  box-shadow: 0 30px 64px -30px rgb(0 0 0 / 0.9), 0 0 64px -18px rgb(155 123 255 / 0.7);
+  animation: planeFloat 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.splash-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Блик, который раз в несколько секунд проходит по плитке. */
+.splash-logo::after {
+  content: "";
+  position: absolute;
+  inset: -30% -130%;
+  background: linear-gradient(102deg, transparent 40%, rgb(242 238 255 / 0.32) 50%, transparent 60%);
+  opacity: 0;
+  animation: logoSheen 4.2s ease-in-out 1.2s infinite;
+}
+
+.splash-brand {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  color: var(--text);
+  text-shadow: 0 0 42px rgb(155 123 255 / 0.6);
+  animation: fadeUp 0.8s var(--ease) 0.18s both;
+}
+
+.splash-tag {
+  margin: -10px 0 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--muted);
+  animation: fadeUp 0.8s var(--ease) 0.3s both;
+}
+
+.splash-meter {
+  display: grid;
+  gap: 8px;
+  width: 218px;
+  animation: fadeUp 0.8s var(--ease) 0.42s both;
+}
+
+.splash-bar {
+  height: 2px;
+  background: rgb(155 123 255 / 0.17);
+  overflow: hidden;
+}
+
+.splash-bar span {
+  display: block;
+  width: 4%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent-bright));
+  box-shadow: 0 0 14px rgb(155 123 255 / 0.85);
+  transition: width 0.5s var(--ease);
+}
+
+.splash-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--sp-s);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+#splash-pct {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
 .gate-hero {
   position: relative;
   display: grid;
   place-items: center;
-}
-
-.plane-wrap {
-  width: 300px;
-}
-
-.gate-hero {
   width: 214px;
   margin: 0 auto 10px;
 }
@@ -889,7 +1069,7 @@ p {
   width: 76%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(168 85 247 / 0.38), transparent 68%);
+  background: radial-gradient(circle, rgb(155 123 255 / 0.4), transparent 68%);
   filter: blur(8px);
   transform: translate(-50%, -50%);
   animation: auraPulse 4s ease-in-out infinite;
@@ -901,9 +1081,9 @@ p {
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 32px;
-  border: 1px solid rgb(168 85 247 / 0.22);
-  box-shadow: 0 28px 70px rgb(0 0 0 / 0.55), 0 0 70px -22px rgb(168 85 247 / 0.6);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--hair);
+  box-shadow: 0 28px 70px rgb(0 0 0 / 0.6), 0 0 70px -22px rgb(155 123 255 / 0.6);
   animation: planeFloat 4.4s ease-in-out infinite;
   will-change: transform;
 }
@@ -918,34 +1098,8 @@ p {
 }
 
 .art-small {
-  border-radius: 24px;
+  border-radius: var(--radius-lg);
   animation-duration: 5.2s;
-}
-
-.splash-sub {
-  margin-top: 4px;
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  color: #b9a7d9;
-  animation: textPulse 1.8s ease-in-out infinite;
-}
-
-.splash-bar {
-  width: 168px;
-  height: 3px;
-  margin-top: 8px;
-  border-radius: 999px;
-  background: rgb(168 85 247 / 0.18);
-  overflow: hidden;
-}
-
-.splash-bar span {
-  display: block;
-  width: 42%;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, transparent, #c084fc, #f5d0fe, transparent);
-  animation: loadSweep 1.5s ease-in-out infinite;
 }
 
 .gate-card {
@@ -954,10 +1108,10 @@ p {
   width: 100%;
   max-width: 420px;
   padding: 30px 26px 26px;
-  border-radius: 28px;
-  background: linear-gradient(180deg, rgb(24 16 42 / 0.88), rgb(12 8 24 / 0.92));
-  border: 1px solid rgb(168 85 247 / 0.22);
-  box-shadow: 0 30px 80px rgb(0 0 0 / 0.55), 0 0 60px -20px rgb(139 92 246 / 0.45);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgb(21 18 34 / 0.94), rgb(8 7 17 / 0.96));
+  border: 1px solid var(--hair);
+  box-shadow: 0 30px 80px rgb(3 2 9 / 0.7), 0 0 60px -22px rgb(155 123 255 / 0.5);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   text-align: center;
@@ -972,15 +1126,15 @@ p {
   margin: 0 0 8px;
   font-size: 24px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: #fff;
+  letter-spacing: -0.015em;
+  color: var(--text);
 }
 
 .gate-card > p {
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
-  color: #b9a7d9;
+  color: var(--muted);
 }
 
 .gate-login {
@@ -996,18 +1150,18 @@ p {
 
 .gate .gate-open {
   padding: 12px 22px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #a855f7, #7c3aed);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
   border-color: transparent;
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 12px 30px -14px rgb(168 85 247 / 0.8);
+  box-shadow: 0 12px 30px -16px rgb(155 123 255 / 0.9);
 }
 
 .gate .gate-open:hover {
-  color: #fff;
-  box-shadow: 0 14px 34px -12px rgb(168 85 247 / 0.95);
+  color: var(--on-accent);
+  box-shadow: 0 16px 36px -16px rgb(155 123 255 / 1);
 }
 
 .gate-or {
@@ -1016,18 +1170,18 @@ p {
 }
 
 .gate .steps li {
-  color: #e9e4f5;
+  color: var(--text);
 }
 
 .gate .steps li::before {
-  background: rgb(168 85 247 / 0.14);
-  border-color: rgb(168 85 247 / 0.32);
-  color: #d8b4fe;
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-bright);
 }
 
 .gate code {
-  background: rgb(168 85 247 / 0.16);
-  color: #e9d5ff;
+  background: rgb(155 123 255 / 0.16);
+  color: var(--text);
 }
 
 .steps {
@@ -1067,6 +1221,47 @@ p {
 @keyframes starPan {
   to {
     transform: translate3d(-28px, 24px, 0) scale(1.04);
+  }
+}
+
+/* Загрузочный экран: логотип всплывает, кольца расходятся, по плитке идёт блик. */
+@keyframes splashPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.84);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes ringOut {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.62);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+
+@keyframes logoSheen {
+  0%,
+  58% {
+    opacity: 0;
+    transform: translate3d(-34%, 0, 0);
+  }
+  66% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(34%, 0, 0);
   }
 }
 
@@ -1194,7 +1389,7 @@ p {
 }
 
 .toast.error {
-  border-color: rgb(255 122 107 / 0.55);
+  border-color: rgb(255 122 157 / 0.55);
 }
 
 /* --- сводка ---------------------------------------------------------------- */
@@ -1247,7 +1442,7 @@ p {
   height: 100%;
   padding: 0;
   border: 0;
-  background: rgb(4 7 9 / 0.62);
+  background: rgb(3 2 9 / 0.72);
   opacity: 0;
   cursor: pointer;
   transition: opacity 0.25s var(--ease);
@@ -1270,8 +1465,8 @@ p {
   border-radius: 0 24px 24px 0;
   border: 1px solid var(--line-strong);
   border-left: 0;
-  background: linear-gradient(180deg, var(--surface), rgb(11 18 21 / 0.98));
-  box-shadow: 18px 0 50px rgb(0 0 0 / 0.45);
+  background: linear-gradient(180deg, var(--surface), var(--bg-deep));
+  box-shadow: 18px 0 50px rgb(3 2 9 / 0.6);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
@@ -1688,11 +1883,11 @@ body.menu-open {
   min-width: 0;
   padding: 14px 14px 12px;
   border-radius: var(--radius);
-  border: 1px solid var(--line);
+  border: 1px solid var(--hair);
   background:
-    radial-gradient(120% 90% at 100% 0%, rgb(245 166 35 / 0.1), transparent 60%),
+    radial-gradient(120% 90% at 100% 0%, rgb(155 123 255 / 0.12), transparent 62%),
     var(--surface);
-  box-shadow: var(--shadow-soft);
+  box-shadow: none;
 }
 
 .stat b {
@@ -2005,9 +2200,9 @@ body.menu-open {
   grid-template-columns: 1fr 1fr;
   gap: 6px;
   padding: 6px;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  background: rgb(19 29 34 / 0.9);
+  background: rgb(12 10 22 / 0.9);
 }
 
 .segmented button {
@@ -2541,3 +2736,222 @@ body.menu-open {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+
+/* --- команда модерации ----------------------------------------------------- */
+
+.app {
+  padding-top: calc(14px + env(safe-area-inset-top));
+}
+
+.segmented button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+
+.moderation-panel { max-width: 900px; }
+.moderation-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
+.moderation-heading .hint { max-width: 540px; margin: 5px 0 0; }
+.eyebrow { margin: 0 0 4px; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.moderation-title { display: block; margin: 0; font-size: 26px; }
+.mod-overview { display: grid; grid-template-columns: repeat(3, minmax(72px, 1fr)); gap: 7px; flex: none; }
+.mod-overview-card, .mod-stat { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(145deg, rgb(155 123 255 / .1), var(--surface)); }
+.mod-overview-card b, .mod-overview-card span, .mod-stat b, .mod-stat span { display: block; }
+.mod-overview-card b, .mod-stat b { font-size: 19px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mod-overview-card span, .mod-stat span { margin-top: 2px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+#mod-chat-search { margin-bottom: 2px; }
+.mod-chat-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: left; transition: border-color .15s, background-color .15s, transform .15s; }
+.mod-chat-row:hover { border-color: var(--accent-line); background: var(--surface-2); transform: translateY(-1px); }
+.mod-chat-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--accent-line); border-radius: var(--radius); background: var(--accent-soft); color: var(--accent); font-size: 18px; font-weight: 700; }
+.mod-chat-row-body { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.mod-chat-row-body b, .mod-chat-row-body span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mod-chat-row-body span, .mod-chat-row-side span { color: var(--muted); font-size: 12px; }
+.mod-chat-row-side { display: grid; flex: none; justify-items: end; gap: 3px; }
+.mod-chat-head { position: sticky; top: 8px; z-index: 4; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-soft), 0 -16px 0 6px var(--bg); }
+.mod-chat-title { flex: 1; min-width: 0; }
+.mod-chat-title h3 { margin: 0; overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.mod-chat-title span { display: block; font-size: 12px; }
+.mod-export { min-height: 38px; padding: 7px 10px; }
+.mod-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.mod-stat { padding: 10px; }
+.mod-segments { margin-bottom: 12px; }
+.mod-segments button { padding: 9px 5px; font-size: 13px; }
+.mod-filters { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(2, minmax(90px, .75fr)) repeat(2, minmax(110px, 1fr)); gap: 8px; align-items: center; }
+.mod-filters .search { margin: 0; min-width: 0; }
+.mod-input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.mod-filters .btn { grid-column: 1 / -1; }
+.mod-message-list { display: grid; gap: 8px; margin-top: 12px; }
+.mod-message { position: relative; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.mod-message-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--muted); font-size: 12px; }
+.mod-message-meta b { color: var(--accent); }
+.mod-message-text { margin: 7px 0 0; padding-right: 70px; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 14px; }
+.mod-delete { position: absolute; right: 8px; bottom: 7px; color: var(--danger); }
+.mod-member { display: grid; gap: 10px; padding: 13px; }
+.mod-member-info { display: grid; gap: 3px; }
+.mod-member-info span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.mod-member-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.mod-action, .mod-danger { min-height: 36px; padding: 7px 10px; font-size: 12px; }
+.mod-danger { color: var(--danger); background: var(--danger-soft); }
+.mod-settings { display: grid; gap: 14px; padding: 17px; }
+.mod-settings h3 { margin: 0; font-size: 20px; }
+.mod-settings .switch { padding: 3px 0; }
+.mod-settings .field { margin: 0; }
+.mod-settings .field input, .mod-settings .field textarea { color: var(--text); }
+.mod-settings-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mod-settings-row input { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); }
+.mod-empty { padding: 20px 8px; text-align: center; }
+
+@media (max-width: 640px) {
+  .moderation-heading { display: block; }
+  .mod-overview { margin-top: 12px; }
+  .mod-overview-card { padding: 8px 7px; text-align: center; }
+  .mod-overview-card b { font-size: 17px; }
+  .mod-overview-card span { font-size: 10px; }
+  .mod-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mod-filters .search, .mod-filters .btn { grid-column: 1 / -1; }
+  .mod-chat-head { top: 8px; }
+  .mod-export { font-size: 12px; }
+}
+
+@media (max-width: 370px) {
+  .mod-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mod-chat-icon { width: 38px; height: 38px; }
+  .mod-chat-row { gap: 8px; padding: 10px; }
+  .mod-chat-row-side { display: none; }
+  .mod-settings-row { grid-template-columns: 1fr; }
+}
+
+
+.tabs[data-active="moderation"] { display: none; }
+
+
+/* --- стиль imtrtd.space: прямые углы, моно-подписи, тонкие линии ------------ */
+
+/* Крупные скругления заменены почти прямыми углами. Круглыми остаются только
+   счётчики, точки состояния и трек переключателя. */
+.avatar,
+.icon-btn,
+.tab,
+.tab-thumb,
+.search,
+.composer,
+.btn,
+.chip,
+.act,
+.time,
+.card,
+.empty svg,
+.skeleton,
+.segmented,
+.segmented button,
+.menu-panel,
+.menu-item,
+.menu-profile,
+.toast,
+.field input[type="text"],
+.field input:not([type]),
+.field input[type="time"],
+.field textarea,
+.calendar-card,
+.stat,
+.today-card,
+.gate-card {
+  border-radius: var(--radius);
+}
+
+.menu-panel {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* Подписи разделов — моноширинный капслок с широким трекингом, как на сайте. */
+.topbar p,
+.menu-label,
+.eyebrow,
+.footer,
+.archive-counts span,
+.chat-sub {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: var(--sp-s);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.topbar p {
+  margin-top: 5px;
+  font-size: 10px;
+  letter-spacing: var(--sp-m);
+  opacity: 0.9;
+}
+
+.topbar h1 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: -0.025em;
+}
+
+.tab {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tab .count {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+.panel-title,
+.moderation-title {
+  letter-spacing: -0.025em;
+}
+
+.eyebrow {
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Карточки: плоская поверхность с фиолетовой линией вместо тени. */
+.card {
+  border-color: var(--hair);
+  box-shadow: none;
+}
+
+.card:hover {
+  border-color: var(--accent-line);
+}
+
+.list .card,
+.list > .mod-chat-row,
+.list > .mod-member {
+  background-image: linear-gradient(180deg, rgb(155 123 255 / 0.05), transparent 46%);
+}
+
+.menu-profile {
+  border-color: var(--line);
+}
+
+.footer {
+  letter-spacing: var(--sp-m);
+  font-size: 10px;
+  line-height: 1.9;
+}
+
+.stat b,
+.digest-row b,
+.archive-counts b,
+.mod-overview-card b,
+.mod-stat b {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* На узких экранах капслок вкладок ужимается, чтобы «Напоминания» влезало целиком. */
+@media (max-width: 380px) {
+  .tab {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+}
+

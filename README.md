@@ -29,7 +29,7 @@ Telegram-бот для личной рутины: заметки, напомин
 - Мини-приложение в Telegram (`/app`) и веб-версия (`/web`)
 - Светлая и тёмная темы, два столбца на широком экране
 - Меню команд на русском, баннеры разделов, темы в чате с ботом
-- Свой поддомен сайта (`https://bot.example.com`): вход в браузере, мини-приложение
+- Свой поддомен сайта (`https://bot.imtrtd.space`): вход в браузере, мини-приложение
   и всё управление ботом — имя, описания, команды, кнопка меню и режимы.
   Инструкция — [docs/domain.md](docs/domain.md)
 
@@ -58,7 +58,7 @@ python -m tg_assistant
 после этого нужен только для аватара и имени пользователя:
 
 ```bash
-sudo bash /opt/tg-assistant/deploy/setup-domain.sh bot.example.com
+sudo bash /opt/tg-assistant/deploy/setup-domain.sh bot.imtrtd.space
 ```
 
 Пошагово — [docs/domain.md](docs/domain.md).
@@ -125,6 +125,7 @@ src/tg_assistant/
 tests/             # тесты
 deploy/            # скрипты для VPS: установка, обновление, резервные копии
 docs/deploy.md     # инструкция по запуску на сервере
+docs/README.md     # обзор документации: руководство, справочники, инструкции, объяснения
 ```
 
 ## Статус

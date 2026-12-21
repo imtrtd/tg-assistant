@@ -6,6 +6,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     MetaData,
     String,
     Text,
@@ -229,3 +230,59 @@ class ResearchSeenPost(Base):
     peer_id: Mapped[int] = mapped_column(BigInteger)
     message_id: Mapped[int] = mapped_column(BigInteger)
     found_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class ModeratedChat(Base):
+    """A group where the assistant bot has received moderation updates."""
+
+    __tablename__ = "moderated_chats"
+
+    chat_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    title: Mapped[str] = mapped_column(String(256))
+    bot_status: Mapped[str] = mapped_column(String(24), default="member")
+    settings: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    last_update_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class GroupMessage(Base):
+    """Message captured from a group; separate from the user's Business archive."""
+
+    __tablename__ = "group_messages"
+    __table_args__ = (
+        UniqueConstraint("chat_id", "message_id", name="uq_group_messages_chat_message"),
+        Index("ix_group_messages_chat_time", "chat_id", "created_at"),
+        Index("ix_group_messages_chat_user", "chat_id", "user_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    chat_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("moderated_chats.chat_id", ondelete="CASCADE")
+    )
+    message_id: Mapped[int] = mapped_column(BigInteger)
+    user_id: Mapped[int | None] = mapped_column(BigInteger)
+    username: Mapped[str | None] = mapped_column(String(64))
+    first_name: Mapped[str | None] = mapped_column(String(128))
+    text: Mapped[str | None] = mapped_column(Text)
+    media_type: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class GroupMember(Base):
+    """Moderation and captcha state for a member in a specific group."""
+
+    __tablename__ = "group_members"
+    __table_args__ = (Index("ix_group_members_chat_status", "chat_id", "status"),)
+
+    chat_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("moderated_chats.chat_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    first_name: Mapped[str | None] = mapped_column(String(128))
+    username: Mapped[str | None] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="verified")
+    joined_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    warning_count: Mapped[int] = mapped_column(Integer, default=0)

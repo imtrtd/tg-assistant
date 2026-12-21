@@ -5,11 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0d1418">
-<title>Ассистент</title>
+<meta name="theme-color" content="#080711">
+<title>TG Assistant</title>
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-<link rel="icon" href="/static/icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="/static/icon-180.png">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="stylesheet" href="/static/app.css">
 </head>
@@ -324,6 +322,76 @@
         <div id="chat-messages" class="thread" aria-live="polite"></div>
       </div>
     </section>
+
+    <section class="panel moderation-panel" id="panel-moderation" role="tabpanel" aria-label="Модерация групп">
+      <div class="moderation-heading">
+        <div>
+          <p class="eyebrow">Управление сообществом</p>
+          <h2 class="panel-title moderation-title">Модерация групп</h2>
+          <p class="hint">Архив и инструменты управления доступны только участникам команды.</p>
+        </div>
+        <div class="mod-overview" id="mod-overview" aria-live="polite"></div>
+      </div>
+      <div id="moderation-home">
+        <label class="search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="mod-chat-search" type="search" placeholder="Найти группу" autocomplete="off" aria-label="Найти группу">
+        </label>
+        <div id="mod-chat-list" class="list" aria-live="polite"></div>
+      </div>
+      <div id="moderation-detail" hidden>
+        <div class="mod-chat-head">
+          <button class="icon-btn" type="button" id="mod-back" aria-label="Назад к группам" title="Назад"></button>
+          <div class="mod-chat-title"><h3 id="mod-chat-title"></h3><span id="mod-chat-status" class="muted"></span></div>
+          <button class="btn ghost mod-export" type="button" id="mod-export">Экспорт JSON</button>
+        </div>
+        <div class="mod-stats" id="mod-stats" aria-live="polite"></div>
+        <div class="segmented mod-segments" role="tablist" aria-label="Раздел группы">
+          <button type="button" role="tab" data-mod-view="messages" aria-selected="true">Архив</button>
+          <button type="button" role="tab" data-mod-view="members" aria-selected="false">Участники</button>
+          <button type="button" role="tab" data-mod-view="settings" aria-selected="false">Настройки</button>
+        </div>
+        <section class="mod-view" id="mod-view-messages" aria-label="Архив группы">
+          <div class="mod-filters">
+            <label class="search"><span class="search-icon" aria-hidden="true"></span><input id="mod-message-query" type="search" placeholder="Текст сообщения" aria-label="Поиск сообщений"></label>
+            <input id="mod-user-filter" class="mod-input" type="number" inputmode="numeric" placeholder="ID автора" aria-label="ID автора">
+            <input id="mod-from-filter" class="mod-input" type="date" aria-label="С даты">
+            <input id="mod-to-filter" class="mod-input" type="date" aria-label="По дату">
+            <select id="mod-media-filter" class="mod-input" aria-label="Тип сообщения">
+              <option value="">Все типы</option><option value="none">Только текст</option>
+              <option value="photo">Фото</option><option value="video">Видео</option><option value="animation">Анимации</option>
+              <option value="document">Файлы</option><option value="audio">Аудио</option><option value="voice">Голосовые</option>
+              <option value="video_note">Видеосообщения</option><option value="sticker">Стикеры</option><option value="poll">Опросы</option>
+              <option value="location">Геопозиции</option><option value="venue">Места</option><option value="contact">Контакты</option><option value="dice">Кубики</option>
+            </select>
+            <button class="btn ghost" type="button" id="mod-filter-apply">Применить фильтры</button>
+          </div>
+          <div class="mod-message-list" id="mod-message-list" aria-live="polite"></div>
+          <button class="btn ghost more" type="button" id="mod-message-more" hidden>Показать ещё</button>
+        </section>
+        <section class="mod-view" id="mod-view-members" aria-label="Участники группы" hidden>
+          <label class="search"><span class="search-icon" aria-hidden="true"></span><input id="mod-member-search" type="search" placeholder="Имя или @username" aria-label="Поиск участников"></label>
+          <div class="list" id="mod-member-list" aria-live="polite"></div>
+        </section>
+        <section class="mod-view" id="mod-view-settings" aria-label="Настройки группы" hidden>
+          <form class="card mod-settings" id="mod-settings-form">
+            <h3>Правила группы</h3>
+            <label class="switch"><input type="checkbox" name="captcha"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">Проверять новых участников</span></label>
+            <label class="switch"><input type="checkbox" name="welcome"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">Приветствовать участников</span></label>
+            <label class="switch"><input type="checkbox" name="block_links"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">Удалять ссылки</span></label>
+            <label class="switch"><input type="checkbox" name="block_forwards"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">Удалять пересылки</span></label>
+            <label class="switch"><input type="checkbox" name="anti_flood"><span class="switch-track" aria-hidden="true"></span><span class="switch-label">Защита от флуда</span></label>
+            <label class="field"><span>Текст приветствия (теги: {name}, {chat})</span><textarea name="welcome_text" rows="3" maxlength="512"></textarea></label>
+            <label class="field"><span>Стоп-слова (через запятую или с новой строки)</span><textarea name="banned_words" rows="3" maxlength="2000"></textarea></label>
+            <div class="mod-settings-row">
+              <label class="field"><span>Предупреждений до мута</span><input name="warn_limit" type="number" min="1" max="20"></label>
+              <label class="field"><span>Мут, минут</span><input name="mute_minutes" type="number" min="1" max="10080"></label>
+            </div>
+            <button class="btn primary" type="submit" id="mod-settings-save">Сохранить правила</button>
+          </form>
+        </section>
+      </div>
+    </section>
   </main>
 
   <footer class="footer muted" id="footer"></footer>
@@ -367,6 +435,10 @@
           <span class="menu-text">Архив</span>
           <span class="count alert" id="menu-count-archive"></span>
         </button>
+        <button class="menu-item" type="button" data-section="moderation" id="menu-moderation" hidden>
+          <span class="menu-icon" aria-hidden="true"></span>
+          <span class="menu-text">Модерация групп</span>
+        </button>
         <button class="menu-item" type="button" data-section="digest">
           <span class="menu-icon" aria-hidden="true"></span>
           <span class="menu-text">Сводка</span>
@@ -407,19 +479,28 @@
   </div>
 </div>
 
-<div id="splash" class="splash" aria-label="Загрузка">
+<div id="splash" class="splash" role="status" aria-live="polite" aria-label="Загрузка приложения">
   <div class="splash-scene">
-    <div class="plane-wrap">
-      <div class="plane-aura" aria-hidden="true"></div>
-      <div class="art" aria-hidden="true"><img src="/static/plane.jpg" alt="" width="640" height="640"></div>
+    <div class="splash-mark">
+      <span class="splash-ring" aria-hidden="true"></span>
+      <span class="splash-ring" aria-hidden="true"></span>
+      <div class="splash-logo"><img src="/static/plane.jpg" alt="" width="640" height="640"></div>
     </div>
-    <div class="splash-sub">Загрузка</div>
-    <div class="splash-bar" aria-hidden="true"><span></span></div>
+    <p class="splash-brand">TG ASSISTANT</p>
+    <p class="splash-tag">imtrtd.space</p>
+    <div class="splash-meter">
+      <div class="splash-bar" aria-hidden="true"><span id="splash-fill"></span></div>
+      <div class="splash-meta">
+        <span id="splash-step">Инициализация</span>
+        <span id="splash-pct">0%</span>
+      </div>
+    </div>
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="/static/archive.js"></script>
+<script src="/static/moderation.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from ..config import Settings
 from ..db import User
 from ..db.users import get_or_create_user
-from . import api, archive_api
+from . import api, archive_api, moderation_api
 from .auth import (
     SESSION_COOKIE,
     SESSION_TTL,
@@ -144,6 +144,7 @@ def create_web_app(
     app.router.add_static("/static/", STATIC_DIR)
     api.setup_routes(app)
     archive_api.setup_routes(app)
+    moderation_api.setup_routes(app)
     return app
 
 
