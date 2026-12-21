@@ -43,7 +43,10 @@ REPLY_KINDS = {
 
 
 def create_dispatcher(
-    settings: Settings, session_factory: async_sessionmaker[AsyncSession]
+    settings: Settings,
+    session_factory: async_sessionmaker[AsyncSession],
+    shutdown_event: asyncio.Event | None = None,
+    restart_event: asyncio.Event | None = None,
 ) -> Dispatcher:
     topics = TopicRegistry(session_factory)
     dp = Dispatcher(
@@ -56,6 +59,8 @@ def create_dispatcher(
             settings.research_rate_limit_commands,
             settings.research_rate_limit_window_seconds,
         ),
+        shutdown_event=shutdown_event if shutdown_event is not None else asyncio.Event(),
+        restart_event=restart_event if restart_event is not None else asyncio.Event(),
     )
     on_stranger = (
         access_requests.make_handler(settings, session_factory)

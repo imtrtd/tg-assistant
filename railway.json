@@ -6,8 +6,10 @@
   },
   "deploy": {
     "numReplicas": 1,
-    "restartPolicyType": "ALWAYS",
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 10,
     "healthcheckPath": "/",
-    "healthcheckTimeout": 120
+    "healthcheckTimeout": 60,
+    "sleepApplication": false
   }
 }
