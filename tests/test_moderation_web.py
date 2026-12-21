@@ -9,7 +9,7 @@ from tg_assistant.config import Settings
 from tg_assistant.db import GroupMember, GroupMessage, ModeratedChat
 from tg_assistant.web import LoginTokens, create_web_app
 
-from .test_web import ANYA, BORIS, TOKEN, tma
+from .test_web import ANYA, BORIS, STRANGER, TOKEN, tma
 
 CHAT_ID = -1001234567890
 NOW = datetime(2027, 1, 8, 12, 0, tzinfo=UTC)
@@ -82,7 +82,7 @@ async def moderation_client(moderation_settings, session_factory, moderation_dat
 
 async def test_group_archive_and_export_are_team_only(moderation_client):
     client, _ = moderation_client
-    denied = await client.get(f"/api/moderation/chats/{CHAT_ID}/messages", headers=tma(BORIS))
+    denied = await client.get(f"/api/moderation/chats/{CHAT_ID}/messages", headers=tma(STRANGER))
     assert denied.status == 403
     assert await denied.json() == {"error": "Доступ к управлению группами закрыт"}
 

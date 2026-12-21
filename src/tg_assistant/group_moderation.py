@@ -18,7 +18,7 @@ from aiogram.types import (
     Message,
     WebAppInfo,
 )
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .config import Settings
@@ -507,31 +507,36 @@ async def run_pending_cleanup(
     interval_seconds: int = 300,
 ) -> None:
     """Kick members who never completed the group captcha."""
-    from sqlalchemy import and_, select
-
     while True:
-        cutoff = datetime.now(UTC) - PENDING_TTL
-        async with session_factory() as session:
-            pending = list(
-                (
-                    await session.scalars(
-                        select(GroupMember)
-                        .where(
-                            and_(GroupMember.status == "pending", GroupMember.joined_at < cutoff)
-                        )
-                        .limit(100)
-                    )
-                ).all()
-            )
-            for row in pending:
-                try:
-                    await bot.ban_chat_member(row.chat_id, row.user_id)
-                    await bot.unban_chat_member(row.chat_id, row.user_id, only_if_banned=True)
-                    row.status = "kicked"
-                except TelegramAPIError:
-                    logger.warning(
-                        "Could not remove unverified %s from %s", row.user_id, row.chat_id
-                    )
-            if pending:
-                await session.commit()
+        try:
+            await _cleanup_pending_once(bot, session_factory)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # база может быть уже закрыта при остановке или недоступна
+            logger.warning("Group captcha cleanup pass failed", exc_info=True)
         await asyncio.sleep(interval_seconds)
+
+
+async def _cleanup_pending_once(
+    bot: Bot, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    cutoff = datetime.now(UTC) - PENDING_TTL
+    async with session_factory() as session:
+        pending = list(
+            (
+                await session.scalars(
+                    select(GroupMember)
+                    .where(and_(GroupMember.status == "pending", GroupMember.joined_at < cutoff))
+                    .limit(100)
+                )
+            ).all()
+        )
+        for row in pending:
+            try:
+                await bot.ban_chat_member(row.chat_id, row.user_id)
+                await bot.unban_chat_member(row.chat_id, row.user_id, only_if_banned=True)
+                row.status = "kicked"
+            except TelegramAPIError:
+                logger.warning("Could not remove unverified %s from %s", row.user_id, row.chat_id)
+        if pending:
+            await session.commit()
