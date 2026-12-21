@@ -79,22 +79,23 @@ async def list_chats(request: web.Request) -> web.Response:
     rows = list((await session.scalars(select(ModeratedChat).order_by(ModeratedChat.title))).all())
     items = []
     for chat in rows:
+        chat_id = chat.chat_id
         messages = await session.scalar(
-            select(func.count())
-            .select_from(GroupMessage)
-            .where(GroupMessage.chat_id == chat.chat_id)
-        ) or 0
+            select(func.count()).select_from(GroupMessage).where(GroupMessage.chat_id == chat_id)
+        )
         members = await session.scalar(
-            select(func.count()).select_from(GroupMember).where(GroupMember.chat_id == chat.chat_id)
-        ) or 0
-        items.append({
-            "chat_id": chat.chat_id,
-            "title": chat.title,
-            "bot_status": chat.bot_status,
-            "last_update_at": _when(chat.last_update_at),
-            "messages": messages,
-            "members": members,
-        })
+            select(func.count()).select_from(GroupMember).where(GroupMember.chat_id == chat_id)
+        )
+        items.append(
+            {
+                "chat_id": chat_id,
+                "title": chat.title,
+                "bot_status": chat.bot_status,
+                "last_update_at": _when(chat.last_update_at),
+                "messages": messages or 0,
+                "members": members or 0,
+            }
+        )
     return web.json_response({"items": items})
 
 
@@ -116,31 +117,32 @@ async def stats(request: web.Request) -> web.Response:
         return _error(404, "Группа не найдена")
     session = request[DB]
     now = datetime.now(UTC)
-    messages = await session.scalar(
-        select(func.count()).select_from(GroupMessage).where(GroupMessage.chat_id == chat.chat_id)
-    ) or 0
+    chat_id = chat.chat_id
+    day_ago = now - timedelta(days=1)
+    group_total = select(func.count()).select_from(GroupMessage)
+    members_total = select(func.count()).select_from(GroupMember)
+    messages = await session.scalar(group_total.where(GroupMessage.chat_id == chat_id))
     recent = await session.scalar(
-        select(func.count()).select_from(GroupMessage).where(
-            GroupMessage.chat_id == chat.chat_id,
-            GroupMessage.created_at >= now - timedelta(days=1),
-        )
-    ) or 0
-    members = await session.scalar(
-        select(func.count()).select_from(GroupMember).where(GroupMember.chat_id == chat.chat_id)
-    ) or 0
+        group_total.where(GroupMessage.chat_id == chat_id, GroupMessage.created_at >= day_ago)
+    )
+    members = await session.scalar(members_total.where(GroupMember.chat_id == chat_id))
     pending = await session.scalar(
-        select(func.count()).select_from(GroupMember).where(
-            GroupMember.chat_id == chat.chat_id, GroupMember.status == "pending"
-        )
-    ) or 0
-    return web.json_response({
-        "messages": messages,
-        "last_day": recent,
-        "members": members,
-        "pending": pending,
-        "bot_status": chat.bot_status,
-        "last_update_at": _when(chat.last_update_at),
-    })
+        members_total.where(GroupMember.chat_id == chat_id, GroupMember.status == "pending")
+    )
+    messages = messages or 0
+    recent = recent or 0
+    members = members or 0
+    pending = pending or 0
+    return web.json_response(
+        {
+            "messages": messages,
+            "last_day": recent,
+            "members": members,
+            "pending": pending,
+            "bot_status": chat.bot_status,
+            "last_update_at": _when(chat.last_update_at),
+        }
+    )
 
 
 def _date(value: str | None, *, end: bool = False) -> datetime | None:
@@ -194,9 +196,7 @@ async def list_messages(request: web.Request) -> web.Response:
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     rows = list(
         (
-            await session.scalars(
-                stmt.order_by(GroupMessage.id.desc()).limit(limit).offset(offset)
-            )
+            await session.scalars(stmt.order_by(GroupMessage.id.desc()).limit(limit).offset(offset))
         ).all()
     )
     return web.json_response(
@@ -302,7 +302,10 @@ async def member_action(request: web.Request) -> web.Response:
     member = await session.get(GroupMember, (chat.chat_id, user_id))
     if member is None:
         member = GroupMember(
-            chat_id=chat.chat_id, user_id=user_id, status="verified", joined_at=datetime.now(UTC),
+            chat_id=chat.chat_id,
+            user_id=user_id,
+            status="verified",
+            joined_at=datetime.now(UTC),
             warning_count=0,
         )
         session.add(member)
@@ -345,9 +348,7 @@ async def member_action(request: web.Request) -> web.Response:
             member.status = "restricted"
             text = f"Мут на {duration} мин."
         elif action == "unmute":
-            await bot.restrict_chat_member(
-                chat.chat_id, user_id, permissions=_permissions(True)
-            )
+            await bot.restrict_chat_member(chat.chat_id, user_id, permissions=_permissions(True))
             member.status = "verified"
             text = "Ограничения сняты."
         elif action == "ban":
