@@ -94,6 +94,7 @@ def _me(user: User, settings: Settings) -> dict:
         "digest_time": user.digest_time,
         # Администратор видит на сайте профиль бота: имя, команды, режимы.
         "is_admin": user.id in settings.admin_ids,
+        "is_moderator": user.id in settings.moderator_ids,
     }
 
 

@@ -1,7 +1,8 @@
-// Рисует картинки бота в стиле imtrtd: тёмный ink, фиолетовый неон #b28dff,
-// квадратные панели, тонкие линии.
+// Рисует картинки бота в стиле imtrtd.space: почти чёрный фиолетовый фон,
+// светлый лиловый текст, акцент #9B7BFF, тонкие линии вместо теней, заголовки
+// Space Grotesk (кириллица — Arimo) и спокойный текст Arimo.
 //
-// Шрифты — из web/static/fonts (Arimo, Geist Mono, все OFL).
+// Шрифты — из web/static/fonts (Arimo, Geist Mono, Space Grotesk, все OFL).
 // PNG рендерит Chromium через Playwright; рядом пишется SVG-исходник.
 // Запуск из корня репозитория: node scripts/render_assets.mjs
 
@@ -10,6 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
+// require, а не import: так Playwright находится и в глобальной установке (NODE_PATH).
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -17,32 +19,34 @@ const ASSETS = join(ROOT, "src/tg_assistant/assets");
 const STATIC = join(ROOT, "src/tg_assistant/web/static");
 const FONTS = join(STATIC, "fonts");
 
-// imtrtd violet
-const INK = "#0a0a0f";
-const SURFACE = "#14141c";
-const RAISE = "#1c1c27";
-const PANEL_TOP = "#1c1c27";
-const PANEL_BOTTOM = "#14141c";
-const PAPER = "#f3effa";
-const FOG = "#c8cedb";
-const MUTE = "#8b93a7";
-const SIGNAL = "#b28dff";
-const SIGNAL_LIGHT = "#c9a8ff";
-const SIGNAL_DEEP = "#7b5cff";
-const ON_SIGNAL = "#0a0a0f";
-const HAIR = "rgb(178 141 255 / 0.18)";
-const HAIR_STRONG = "rgb(178 141 255 / 0.34)";
-const SIGNAL_SOFT = "rgb(178 141 255 / 0.12)";
-const SIGNAL_LINE = "rgb(178 141 255 / 0.34)";
-const OK = "#3dff9e";
-const ERROR = "#ff2bd6";
-const ERROR_SOFT = "rgb(255 43 214 / 0.1)";
-const ERROR_LINE = "rgb(255 43 214 / 0.4)";
+// imtrtd.space
+const INK = "#080711";
+const SURFACE = "#151222";
+const RAISE = "#1d1930";
+const PANEL_TOP = "#1d1930";
+const PANEL_BOTTOM = "#120f1f";
+const PAPER = "#f2eeff";
+const FOG = "#ddd6f0";
+const MUTE = "#aaa3ba";
+const SIGNAL = "#9b7bff";
+const SIGNAL_LIGHT = "#c3adff";
+const SIGNAL_DEEP = "#7855e8";
+const ON_SIGNAL = "#080711";
+const HAIR = "rgb(242 238 255 / 0.11)";
+const HAIR_STRONG = "rgb(242 238 255 / 0.22)";
+const SIGNAL_SOFT = "rgb(155 123 255 / 0.14)";
+const SIGNAL_LINE = "rgb(155 123 255 / 0.34)";
+const OK = "#7ed9a4";
+const ERROR = "#ff7a9d";
+const ERROR_SOFT = "rgb(255 122 157 / 0.14)";
+const ERROR_LINE = "rgb(255 122 157 / 0.4)";
 
 const SANS = "Arial, Arimo, sans-serif";
 const DISPLAY = "'Space Grotesk', Arial, Arimo, sans-serif";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// --- примитивы ---------------------------------------------------------------
 
 function svg(w, h, body) {
   return (
@@ -53,6 +57,10 @@ function svg(w, h, body) {
     `</linearGradient>` +
     `<linearGradient id="violet" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0" stop-color="${SIGNAL_LIGHT}"/><stop offset="1" stop-color="${SIGNAL}"/>` +
+    `</linearGradient>` +
+    `<linearGradient id="plane" x1="18" y1="14" x2="48" y2="48" gradientUnits="userSpaceOnUse">` +
+    `<stop offset="0" stop-color="${SIGNAL_LIGHT}"/><stop offset="0.55" stop-color="${SIGNAL}"/>` +
+    `<stop offset="1" stop-color="#5c36c9"/>` +
     `</linearGradient>` +
     `<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">` +
     `<stop offset="0" stop-color="${SIGNAL_DEEP}" stop-opacity="0.32"/>` +
@@ -90,20 +98,24 @@ function text(x, y, s, { size, fill = PAPER, family = SANS, weight = 400, ls = 0
 const display = (x, y, s, size, fill = PAPER) =>
   text(x, y, s, { size, fill, family: DISPLAY, weight: 700, ls: -size * 0.012 });
 
+// Бумажный самолётик в системе 64×64 — тот же знак, что в static/icon.svg.
+const PLANE =
+  `<path d="M53.4 12.6 11.2 29.3c-1.3.5-1.2 2.3.1 2.7l10.4 3.1 4 12.1c.4 1.3 2.1 1.5 2.8.3l5.5-8.6 10.7 7.6c1 .7 2.4.2 2.7-1l7.4-30.1c.4-1.5-1-2.8-2.4-2.2Z" fill="url(#plane)" fill-opacity="0.22" stroke="${SIGNAL_LIGHT}" stroke-width="1.6" stroke-linejoin="round"/>` +
+  `<path d="m53 13.5-31 21.4" fill="none" stroke="${SIGNAL_LIGHT}" stroke-width="1.2" stroke-opacity="0.8"/>` +
+  `<path d="m22 34.9 8.9 2.7-2.4 9.6-2.4-7.2-4.1-5.1Z" fill="${SIGNAL}"/>`;
+
+// знак бота: фиолетовый самолётик на почти чёрной плитке
 function mark(x, y, s) {
+  const k = s / 64;
   return (
-    `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * 0.24}" fill="url(#violet)"/>` +
-    text(x + s / 2, y + s * 0.67, "TA", {
-      size: s * 0.46,
-      fill: ON_SIGNAL,
-      family: DISPLAY,
-      weight: 700,
-      ls: -s * 0.01,
-      anchor: "middle",
-    })
+    `<g transform="translate(${x} ${y}) scale(${k})">` +
+    `<rect width="64" height="64" rx="11.5" fill="${INK}" stroke="${SIGNAL_LINE}" stroke-width="1.2"/>` +
+    PLANE +
+    `</g>`
   );
 }
 
+// фиолетовая плашка-подпись
 function pill(x, y, s, { size = 18, fill = SIGNAL, bg = SIGNAL_SOFT, line = SIGNAL_LINE } = {}) {
   const w = s.length * size * 0.64 + size * 1.9;
   const h = size * 2.3;
@@ -127,7 +139,10 @@ function pillRow(x, y, items, { size = 18, fill = FOG, bg = "none", line = HAIR_
   return out;
 }
 
+// --- аватар, описание, иконка ------------------------------------------------
+
 function avatar() {
+  // Telegram обрезает аватар кругом: всё важное — в центре.
   const s = 640;
   return svg(s, s, ground(s, s, { glowX: 0.5, glowY: 0.5, glowR: 0.5 }) + mark(170, 170, 300));
 }
@@ -148,17 +163,25 @@ function description() {
 }
 
 function icon() {
-  const s = 48;
+  // viewBox 64: фон ink (иконки на домашнем экране не бывают прозрачными), самолётик по центру.
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
-    `<defs><linearGradient id="violet" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="${SIGNAL_LIGHT}"/><stop offset="1" stop-color="${SIGNAL}"/>` +
-    `</linearGradient></defs>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TG Assistant">` +
+    `<defs><linearGradient id="plane" x1="18" y1="14" x2="48" y2="48" gradientUnits="userSpaceOnUse">` +
+    `<stop offset="0" stop-color="${SIGNAL_LIGHT}"/><stop offset="0.55" stop-color="${SIGNAL}"/>` +
+    `<stop offset="1" stop-color="#5c36c9"/>` +
+    `</linearGradient>` +
+    `<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">` +
+    `<stop offset="0" stop-color="${SIGNAL}" stop-opacity="0.55"/>` +
+    `<stop offset="1" stop-color="${SIGNAL}" stop-opacity="0"/>` +
+    `</radialGradient></defs>` +
     `<rect width="64" height="64" fill="${INK}"/>` +
-    mark(8, 8, s) +
+    `<circle cx="33" cy="30" r="26" fill="url(#glow)"/>` +
+    PLANE +
     `</svg>`
   );
 }
+
+// --- баннеры разделов ---------------------------------------------------------
 
 const BANNERS = {
   home: ["00", "Ассистент", "Заметки, напоминания и архив чатов", ["/notes", "/remind", "/archive"]],
@@ -236,11 +259,13 @@ const CARDS = {
   },
   archive() {
     let b = "";
+    // сообщение, удалённое собеседником
     b += `<rect x="${CX + 34}" y="${CY + 38}" width="310" height="116" rx="18" ` +
       `fill="${ERROR_SOFT}" stroke="${ERROR_LINE}" stroke-width="1.5"/>`;
     b += text(CX + 54, CY + 72, "Аня", { size: 16, fill: SIGNAL, weight: 700 });
     b += text(CX + 54, CY + 104, "Забудь, что я писала", { size: 21, fill: PAPER });
     b += text(CX + 54, CY + 136, "удалено", { size: 14, fill: ERROR, weight: 600 });
+    // изменённое сообщение
     b += `<rect x="${CX + 96}" y="${CY + 170}" width="328" height="148" rx="18" ` +
       `fill="${SIGNAL_SOFT}" stroke="${SIGNAL_LINE}" stroke-width="1.5"/>`;
     b += text(CX + 116, CY + 206, "Аня", { size: 16, fill: SIGNAL, weight: 700 });
@@ -359,6 +384,9 @@ function banner(name) {
   return svg(w, h, b);
 }
 
+// --- рендер -------------------------------------------------------------------
+
+// Шрифты встраиваются data-URL: страница из setContent не может читать file://.
 const FACE = (family, file, weight, range) =>
   `@font-face{font-family:"${family}";` +
   `src:url("data:font/woff2;base64,${readFileSync(join(FONTS, file)).toString("base64")}") format("woff2");` +
@@ -368,17 +396,18 @@ const CYR = "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116";
 const STYLE =
   FACE("Arimo", "arimo-latin.woff2", "400 700", LAT) +
   FACE("Arimo", "arimo-cyrillic.woff2", "400 700", CYR) +
-  "html,body{margin:0;background:#0a0a0f}svg{display:block}";
+  FACE("Space Grotesk", "space-grotesk-latin.woff2", "400 700", LAT) +
+  "html,body{margin:0;background:#080711}svg{display:block}";
 
 async function render(page, markup, w, h, out) {
   await page.setViewportSize({ width: w, height: h });
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${STYLE}</style>${markup}`);
+  // У текста в SVG шрифты грузятся лениво: подгружаем их явно до снимка.
   await page.evaluate(() =>
     Promise.all(
-      ['400 20px "Arimo"', '600 20px "Arimo"', '700 20px "Arimo"'].flatMap((f) => [
-        document.fonts.load(f, "AZ09"),
-        document.fonts.load(f, "АЯая"),
-      ]),
+      ['400 20px "Arimo"', '600 20px "Arimo"', '700 20px "Arimo"', '700 20px "Space Grotesk"'].flatMap(
+        (f) => [document.fonts.load(f, "AZ09"), document.fonts.load(f, "АЯая")],
+      ),
     ),
   );
   await page.evaluate(() => document.fonts.ready);
@@ -418,4 +447,4 @@ for (const [s, out] of [
 }
 
 await browser.close();
-console.log("Assets rendered with violet theme.");
+console.log("assets rendered");

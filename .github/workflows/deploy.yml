@@ -3,7 +3,7 @@
 # обновляется из main раз в 10 минут (таймер tg-assistant-update, см. docs/oracle.md).
 #
 # Поле «Поддомен сайта» включает HTTPS-адрес бота (deploy/setup-domain.sh, docs/domain.md):
-# достаточно вписать bot.example.com и нажать Run workflow. Пустое поле — просто обновление.
+# по умолчанию домен проекта — bot.imtrtd.space. Пустое поле — просто обновление.
 #
 # Секреты репозитория (Settings → Secrets and variables → Actions):
 #   ORACLE_HOST     — публичный IP сервера

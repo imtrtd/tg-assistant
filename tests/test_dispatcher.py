@@ -1,6 +1,10 @@
-from aiogram.methods import SendPhoto
+from datetime import datetime
 
-from tg_assistant.db import User
+from aiogram.methods import SendPhoto
+from aiogram.types import Chat, Message, Update
+from aiogram.types import User as TgUser
+
+from tg_assistant.db import GroupMessage, User
 
 from .conftest import ALLOWED_ID, sent_methods, sent_texts, update_from
 
@@ -19,6 +23,37 @@ async def test_stranger_is_denied_and_not_registered(bot, dp, session_factory):
     assert "Доступ к боту закрыт" in sent_texts(bot)[0]
     async with session_factory() as session:
         assert await session.get(User, 7) is None
+
+
+async def test_group_updates_are_captured_before_personal_allowlist(bot, dp, session_factory):
+    sender = TgUser(id=7, is_bot=False, first_name="Гость")
+    message = Message(
+        message_id=12,
+        date=datetime.now(),
+        chat=Chat(id=-1001234567890, type="supergroup", title="Группа"),
+        from_user=sender,
+        text="Сообщение в группе",
+    )
+    await dp.feed_update(bot, Update(update_id=2, message=message))
+
+    assert not any("Доступ к боту закрыт" in text for text in sent_texts(bot))
+    async with session_factory() as session:
+        saved = await session.get(GroupMessage, 1)
+        assert saved is not None and saved.text == "Сообщение в группе"
+
+
+async def test_allowed_group_commands_reach_assistant_handlers(bot, dp):
+    sender = TgUser(id=ALLOWED_ID, is_bot=False, first_name="Аня")
+    message = Message(
+        message_id=13,
+        date=datetime.now(),
+        chat=Chat(id=-1001234567890, type="supergroup", title="Группа"),
+        from_user=sender,
+        text="/help",
+    )
+    await dp.feed_update(bot, Update(update_id=3, message=message))
+
+    assert sent_methods(bot, SendPhoto)
 
 
 async def test_handler_error_reported_to_user(bot, dp, monkeypatch):

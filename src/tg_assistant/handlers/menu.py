@@ -124,7 +124,7 @@ async def send_guide(message: Message, topic: str) -> None:
             (
                 "splash.svg",
                 "Иконка загрузки: @BotFather → Mini Apps → Launch Screen → Set Splash Icon. "
-                "Фон и шапка: #0a0a0f в Light и Dark Mode",
+                "Фон и шапка: #080711 в Light и Dark Mode",
             ),
         ):
             await message.answer_document(FSInputFile(ASSETS / name), caption=caption)

@@ -10,8 +10,10 @@ from .botprofile import load as load_profile
 from .branding import setup_bot_profile, setup_menu_button
 from .config import Settings
 from .db import access as access_repo
+from .group_moderation import run_pending_cleanup
 from .handlers import access_requests, build_router, on_error
 from .middlewares import AccessMiddleware, DbMiddleware, TracingMiddleware
+from .middlewares.group_moderation import GroupModerationMiddleware
 from .ops import backup_loop, cancel, notify_admins, ping_loop
 from .reminders.scheduler import run_scheduler
 from .research.client import connect_research
@@ -67,6 +69,7 @@ def create_dispatcher(
     )
     # Первым: спан на весь апдейт, его детьми становятся БД и HTTP-запросы.
     dp.update.outer_middleware(TracingMiddleware())
+    dp.update.outer_middleware(GroupModerationMiddleware(settings, session_factory))
     dp.update.outer_middleware(AccessMiddleware(settings.has_access, on_stranger))
 
     async def _inject_research_client(handler, event, data):
@@ -126,6 +129,9 @@ async def _on_startup(
         logger.info("Topics mode is on: replies go to permanent topics")
     dispatcher["scheduler_task"] = asyncio.create_task(
         run_scheduler(bot, session_factory, archive_retention_days=settings.archive_retention_days)
+    )
+    dispatcher["moderation_cleanup_task"] = asyncio.create_task(
+        run_pending_cleanup(bot, session_factory)
     )
     await _start_research(bot, dispatcher, session_factory, settings)
     # Всё ниже работает только на лидере: _on_startup вызывается, когда узел начал polling.
@@ -228,6 +234,13 @@ async def _on_shutdown(dispatcher: Dispatcher) -> None:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
+    moderation_task: asyncio.Task | None = dispatcher.workflow_data.pop(
+        "moderation_cleanup_task", None
+    )
+    if moderation_task is not None:
+        moderation_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await moderation_task
     research_task: asyncio.Task | None = dispatcher.workflow_data.pop("research_task", None)
     if research_task is not None:
         research_task.cancel()

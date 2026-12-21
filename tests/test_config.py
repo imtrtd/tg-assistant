@@ -19,6 +19,14 @@ def test_allowed_ids_empty_by_default(monkeypatch):
     assert make(monkeypatch).allowed_user_ids == frozenset()
 
 
+def test_moderator_ids_grant_team_access_only(monkeypatch):
+    settings = make(monkeypatch, ALLOWED_USER_IDS="1", MODERATOR_USER_IDS="3, 4")
+    settings.approved_user_ids.add(5)
+    assert settings.moderator_ids == {1, 3, 4}
+    assert settings.has_access(3) and 3 not in settings.approver_ids
+    assert settings.has_access(5) and 5 not in settings.moderator_ids
+
+
 def test_invalid_timezone_rejected(monkeypatch):
     with pytest.raises(ValidationError):
         make(monkeypatch, DEFAULT_TIMEZONE="Mars/Olympus")
@@ -74,9 +82,15 @@ def test_blank_research_secrets_keep_search_off(monkeypatch):
 
 
 def test_star_opens_access_to_everyone(monkeypatch):
-    settings = make(monkeypatch, ALLOWED_USER_IDS="*")
+    settings = make(
+        monkeypatch,
+        ALLOWED_USER_IDS="*",
+        ADMIN_IDS="",
+        MODERATOR_USER_IDS="",
+    )
     assert settings.open_access and settings.has_access(123)
     assert not settings.has_access(None)
+    assert 123 not in settings.moderator_ids
 
 
 def test_whitelist_still_restricts(monkeypatch):

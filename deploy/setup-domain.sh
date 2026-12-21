@@ -12,21 +12,21 @@ APP_DIR="${APP_DIR:-/opt/tg-assistant}"
 WAIT_SECONDS="${WAIT_SECONDS:-120}"
 
 if [ "$(id -u)" -ne 0 ]; then
-    echo "Запустите скрипт от root: sudo bash $0 bot.example.com" >&2
+    echo "Запустите скрипт от root: sudo bash $0 bot.imtrtd.space" >&2
     exit 1
 fi
 if [ -z "$DOMAIN" ]; then
-    echo "Укажите поддомен: sudo bash $0 bot.example.com" >&2
+    echo "Укажите поддомен: sudo bash $0 bot.imtrtd.space" >&2
     exit 1
 fi
 
-# Принимаем и https://bot.example.com, и bot.example.com/.
+# Принимаем и https://bot.imtrtd.space, и bot.imtrtd.space/.
 DOMAIN="${DOMAIN#*://}"
 DOMAIN="${DOMAIN%%/*}"
 DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')"
 if ! printf '%s' "$DOMAIN" | grep -Eq \
     '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'; then
-    echo "«$DOMAIN» не похоже на домен. Пример: bot.example.com" >&2
+    echo "«$DOMAIN» не похоже на домен. Пример: bot.imtrtd.space" >&2
     exit 1
 fi
 

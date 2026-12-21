@@ -425,13 +425,13 @@ function launchTarget() {
   let chat = LAUNCH_PARAMS.get("chat");
   const start = inTelegram && tg.initDataUnsafe ? tg.initDataUnsafe.start_param : null;
   if (start) {
-    const match = /^(notes|reminders|archive)(?:_(\d+))?$/.exec(start);
+    const match = /^(notes|reminders|archive|moderation)(?:_(-?\d+))?$/.exec(start);
     if (match) {
       tab = match[1];
       chat = match[2] || chat;
     }
   }
-  if (!["notes", "reminders", "archive"].includes(tab)) return null;
+  if (!["notes", "reminders", "archive", "moderation"].includes(tab)) return null;
   const chatId = chat && /^-?\d+$/.test(chat) ? Number(chat) : null;
   return { tab, chatId: tab === "archive" ? chatId : null };
 }

@@ -51,7 +51,6 @@ COMMAND_SPECS: tuple[tuple[str, str], ...] = (
     ("unwatch", "Снять наблюдение"),
     ("watches", "Список наблюдений"),
     ("restart", "Перезапустить бота (администратор)"),
-    ("restart", "Перезапустить бота"),
     ("help", "Справка и команды"),
 )
 
@@ -527,7 +526,7 @@ GUIDES = {
         "• Основное мини-приложение для ссылок <code>?startapp=</code>: Bot Settings → "
         "Configure Mini App → Main App → <code>https://bot.imtrtd.space</code>; "
         "Launch Screen → иконка <code>splash.svg</code>, фон и шапка "
-        "<code>#0a0a0f</code> в обоих режимах.\n"
+        "<code>#080711</code> в обоих режимах.\n"
         "Файлы пришлёт кнопка «🖼 Картинки для BotFather».\n\n"
         "Вход на сайте через Telegram (<code>/setdomain</code>) необязателен: "
         "работают мини-приложение и одноразовая ссылка из /web.\n\n"
