@@ -107,8 +107,7 @@ def _banned_word(text: str, raw_words: str) -> str | None:
 def _has_link(message: Message) -> bool:
     entities = [*(message.entities or []), *(message.caption_entities or [])]
     if any(
-        getattr(entity.type, "value", entity.type) in {"url", "text_link"}
-        for entity in entities
+        getattr(entity.type, "value", entity.type) in {"url", "text_link"} for entity in entities
     ):
         return True
     return bool(_LINK_RE.search(_text(message)))
@@ -120,9 +119,16 @@ def _has_media_or_forward(message: Message) -> bool:
 
 def _permissions(allowed: bool) -> ChatPermissions:
     keys = (
-        "can_send_messages", "can_send_audios", "can_send_documents", "can_send_photos",
-        "can_send_videos", "can_send_video_notes", "can_send_voice_notes", "can_send_polls",
-        "can_send_other_messages", "can_add_web_page_previews",
+        "can_send_messages",
+        "can_send_audios",
+        "can_send_documents",
+        "can_send_photos",
+        "can_send_videos",
+        "can_send_video_notes",
+        "can_send_voice_notes",
+        "can_send_polls",
+        "can_send_other_messages",
+        "can_add_web_page_previews",
     )
     return ChatPermissions(**{key: allowed for key in keys})
 
