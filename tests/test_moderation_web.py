@@ -82,9 +82,7 @@ async def moderation_client(moderation_settings, session_factory, moderation_dat
 
 async def test_group_archive_and_export_are_team_only(moderation_client):
     client, _ = moderation_client
-    denied = await client.get(
-        f"/api/moderation/chats/{CHAT_ID}/messages", headers=tma(BORIS)
-    )
+    denied = await client.get(f"/api/moderation/chats/{CHAT_ID}/messages", headers=tma(BORIS))
     assert denied.status == 403
     assert await denied.json() == {"error": "Доступ к управлению группами закрыт"}
 

@@ -415,17 +415,22 @@ async def export_archive(request: web.Request) -> web.StreamResponse:
     )
     await response.prepare(request)
     await response.write(
-        json.dumps({"format": "tg-assistant-group-archive/1", "chat_id": chat.chat_id,
-                    "title": chat.title, "messages": []}, ensure_ascii=False)[:-2].encode()
+        json.dumps(
+            {
+                "format": "tg-assistant-group-archive/1",
+                "chat_id": chat.chat_id,
+                "title": chat.title,
+                "messages": [],
+            },
+            ensure_ascii=False,
+        )[:-2].encode()
     )
     rows = await request[DB].stream_scalars(
         select(GroupMessage).where(GroupMessage.chat_id == chat.chat_id).order_by(GroupMessage.id)
     )
     first = True
     async for row in rows:
-        encoded = json.dumps(
-            _message(row), ensure_ascii=False, separators=(",", ":")
-        )
+        encoded = json.dumps(_message(row), ensure_ascii=False, separators=(",", ":"))
         chunk = ("" if first else ",") + encoded
         await response.write(chunk.encode())
         first = False

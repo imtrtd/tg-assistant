@@ -33,6 +33,5 @@ async def test_group_message_is_archived_and_link_is_moderated(session, bot):
     assert saved is not None and saved.deleted is True
     assert member is not None and member.warning_count == 1
     assert any(
-        call.args[0].__class__.__name__ == "DeleteMessage"
-        for call in bot.calls.await_args_list
+        call.args[0].__class__.__name__ == "DeleteMessage" for call in bot.calls.await_args_list
     )
